@@ -1,0 +1,1611 @@
+# Contrato maestro de requisitos y arquitectura
+
+**Aplicación:** Pinax — clasificador local de elementos mediante etiquetas  
+**Application ID:** `com.albertomrmekko.pinax`  
+**Versión:** 1.0-draft  
+**Fecha:** 25 de noviembre de 2026  
+**Estado:** contrato funcional acordado para el MVP; detalles listados como pendientes.
+
+Este archivo reúne la documentación especializada en un único documento para que pueda entregarse directamente a un agente implementador. La versión modular y los diagramas Mermaid editables se incluyen en el mismo paquete ZIP.
+
+**Regla de interpretación:** solo las decisiones marcadas como confirmadas constituyen requisitos aprobados. Las propuestas técnicas y decisiones pendientes se identifican como tales. No inventar reglas para resolver pendientes. Ante contradicciones, consultar al Product Owner.
+
+---
+
+
+
+<!-- Inicio del documento 01_REQUISITOS.md -->
+
+# 01. Requisitos del producto
+
+**Estado:** requisitos funcionales principales acordados.  
+**Ámbito:** primera versión (MVP) de una aplicación Android local para clasificar elementos mediante etiquetas.
+
+## 1. Objetivo del producto
+
+Proporcionar una aplicación Android que permita al usuario crear temas y organizar los elementos de cada tema mediante tipos de etiquetas. La aplicación debe permitir consultar, buscar, filtrar y ordenar los elementos sin depender de una conexión a Internet ni de una cuenta.
+
+## 2. Alcance de la primera versión
+
+### Incluido
+
+- Creación, consulta, edición de nombre y eliminación de temas.
+- Creación, consulta, edición y eliminación de tipos de etiquetas dentro de un tema.
+- Creación, consulta, edición de nombre/color y eliminación de etiquetas dentro de un tema y asociadas a un tipo.
+- Creación y eliminación de elementos dentro de un tema.
+- Asignación opcional de cero o una etiqueta por cada tipo a cada elemento.
+- Edición de las etiquetas asignadas a un elemento; el nombre del elemento no se puede editar después de crearlo.
+- Búsqueda parcial por nombre de elemento.
+- Filtrado mediante una condición por tipo de etiqueta, combinada mediante AND con el resto de condiciones.
+- Ordenación lexicográfica configurable por tema, siempre terminada por fecha de creación ascendente.
+- Tema visual oscuro por defecto y alternativa clara configurable.
+- Importación y exportación de la información de clasificación del usuario mediante un archivo JSON; la preferencia visual local queda excluida.
+- Interfaz visible exclusivamente en español.
+
+### Fuera de alcance de la primera versión
+
+- iOS, iPadOS, web, Windows y otras plataformas distintas de Android.
+- Cuentas, autenticación, perfiles, backend, sincronización entre dispositivos o dependencia de Internet.
+- Información adicional/campos personalizados de los elementos.
+- Imágenes, archivos adjuntos o fotografías asociadas a elementos.
+- Guardar vistas o configuraciones de filtros.
+- Papelera, recuperación de elementos eliminados o deshacer eliminaciones.
+- Renombrar elementos después de su creación.
+- Otros idiomas de interfaz distintos del español.
+- Soporte para tablets Android.
+
+Estas funcionalidades no deben incorporarse al MVP por iniciativa del implementador.
+
+## 3. Perfil de uso y volumen esperado
+
+El volumen normal estimado para un usuario medio es:
+
+- Aproximadamente 5 temas.
+- Aproximadamente 4 tipos de etiquetas por tema.
+- Aproximadamente 3 etiquetas por tipo.
+- Aproximadamente 200 elementos en total en toda la aplicación.
+
+Estas cifras representan una carga esperada, no límites máximos del producto.
+
+## 4. Actores
+
+Existe un único actor funcional: **Usuario**. No hay roles, permisos ni cuentas diferenciadas.
+
+## 5. Requisitos funcionales
+
+### Validación común de nombres
+
+- **FR-NAM-01 — Longitud máxima:** los nombres de temas, tipos de etiquetas, etiquetas y elementos tendrán una longitud máxima de 50 caracteres. El límite se comprobará después de eliminar los espacios en blanco iniciales y finales; los espacios internos cuentan como caracteres.
+- **FR-NAM-02 — Nombre obligatorio:** no se permiten nombres vacíos ni nombres compuestos exclusivamente por espacios en blanco. La validación se realiza después de eliminar los espacios en blanco iniciales y finales.
+
+### Navegación
+
+- **FR-NAV-01 — Volver a la pantalla anterior:** todas las pantallas de la aplicación, excepto la pantalla inicial de lista de temas, deben disponer de una acción visible para volver a la pantalla anterior. La lista de temas es la pantalla raíz y no tendrá esta acción.
+
+### Gestión de temas
+
+- **FR-TOP-01 — Listar temas:** la pantalla inicial debe mostrar todos los temas existentes.
+- **FR-TOP-02 — Crear tema:** el usuario podrá crear un tema proporcionando un nombre.
+- **FR-TOP-03 — Editar tema:** el usuario podrá cambiar el nombre de un tema existente. No se editará ninguna otra propiedad del tema.
+- **FR-TOP-04 — Eliminar tema:** el usuario podrá eliminar un tema. La aplicación debe pedir confirmación y, tras confirmarse, eliminar permanentemente todos sus elementos, tipos, etiquetas y asociaciones.
+- **FR-TOP-05 — Orden de temas:** la lista inicial de temas se mostrará por orden de creación, de más antiguos a más recientes.
+
+### Gestión de tipos de etiquetas
+
+- **FR-TYP-01 — Listar tipos:** el usuario podrá consultar los tipos de etiquetas de un tema.
+- **FR-TYP-02 — Crear tipo:** el usuario podrá crear un tipo de etiqueta dentro de un tema indicando su nombre y añadiendo una o más etiquetas. Cada etiqueta requiere nombre y color de la paleta predefinida. No se podrá crear un tipo sin al menos una etiqueta.
+- **FR-TYP-03 — Editar tipo:** el usuario podrá modificar el nombre de un tipo existente y, dentro de la misma pantalla de edición, añadir, editar y eliminar sus etiquetas. El tipo deberá conservar al menos una etiqueta.
+- **FR-TYP-04 — Eliminar tipo:** el usuario podrá eliminar un tipo. La aplicación debe pedir confirmación. La eliminación borra permanentemente todas las etiquetas del tipo y todas las asociaciones de esas etiquetas con elementos.
+- **FR-TYP-05 — Orden de tipos:** el usuario podrá modificar el orden de prioridad de los tipos para la ordenación de elementos mediante arrastrar y soltar.
+- **FR-TYP-06 — Mínimo de etiquetas:** todo tipo existente debe contener al menos una etiqueta. No se permitirá crear ni completar la edición de un tipo sin etiquetas.
+
+### Gestión de etiquetas
+
+La gestión CRUD de las etiquetas está integrada en la pantalla de creación y edición del tipo al que pertenecen; no existe una pantalla independiente para gestionar etiquetas.
+
+- **FR-TAG-01 — Listar etiquetas:** el usuario podrá consultar las etiquetas de un tipo desde la pantalla de visualización y edición de tipos de etiquetas.
+- **FR-TAG-02 — Crear etiqueta:** el usuario podrá añadir una o más etiquetas únicamente durante la creación o edición de su tipo, proporcionando nombre y un color elegido de la paleta predefinida.
+- **FR-TAG-03 — Editar etiqueta:** el usuario podrá cambiar el nombre y/o el color de una etiqueta desde la edición de su tipo. La identidad de la etiqueta y sus relaciones con elementos se conservarán.
+- **FR-TAG-04 — Eliminar etiqueta:** el usuario podrá eliminar una etiqueta desde la edición de su tipo. La aplicación debe pedir confirmación y eliminar también todas sus asociaciones con elementos. No se permitirá eliminar la última etiqueta del tipo.
+- **FR-TAG-05 — Orden de etiquetas:** el usuario podrá establecer el orden de las etiquetas dentro de cada tipo para la ordenación de elementos mediante arrastrar y soltar desde la pantalla de configuración de ordenación.
+- **FR-TAG-06 — Paleta controlada:** no se permitirá seleccionar cualquier valor RGB arbitrario; solo colores de una paleta predefinida compatible con los temas visuales oscuro y claro.
+
+### Gestión de elementos
+
+- **FR-ITEM-01 — Listar elementos:** dentro de un tema se mostrarán sus elementos aplicando la configuración de ordenación de ese tema.
+- **FR-ITEM-02 — Crear elemento:** el usuario podrá crear un elemento indicando su nombre y, opcionalmente, una etiqueta por cada tipo existente.
+- **FR-ITEM-03 — Nombre inmutable:** una vez creado, el nombre del elemento será de solo lectura y no podrá editarse desde la aplicación.
+- **FR-ITEM-04 — Consultar elemento:** al pulsar un elemento se abrirá su pantalla de detalle. El nombre aparecerá como título no editable y se mostrarán todos los tipos de etiquetas del tema con su etiqueta asignada o el texto «No seleccionada».
+- **FR-ITEM-05 — Editar asociaciones:** al pulsar el selector de un tipo en la pantalla de detalle, el usuario podrá elegir una de las etiquetas de ese tipo o «No seleccionada» para eliminar la asociación actual. La selección de una opción distinta a la asignada previamente se guardará inmediatamente, sin requerir una acción posterior de guardado.
+- **FR-ITEM-06 — Eliminar elemento:** el usuario podrá eliminar un elemento desde su pantalla de detalle. La aplicación debe pedir confirmación y eliminar permanentemente el elemento y sus asociaciones.
+
+### Búsqueda y filtrado
+
+- **FR-FIL-01 — Búsqueda por nombre:** la pantalla del tema tendrá un campo de búsqueda visible que permita buscar por coincidencia parcial en el nombre del elemento.
+- **FR-FIL-02 — Búsqueda insensible:** la búsqueda no distinguirá mayúsculas/minúsculas ni diferencias de acentuación diacrítica, excepto la distinción entre `n` y `ñ`, conforme a las reglas de normalización del documento 02.
+- **FR-FIL-03 — Panel de filtros:** un control separado abrirá el panel de filtros por etiquetas.
+- **FR-FIL-04 — Un selector por tipo:** el panel mostrará un selector para cada tipo de etiqueta del tema. Cada selector permitirá elegir exactamente una de estas opciones conceptuales: «Todas», «Sin etiqueta» o una etiqueta concreta del tipo.
+- **FR-FIL-05 — Filtros AND:** todas las condiciones activas se combinarán mediante AND. La búsqueda por nombre, cuando no esté vacía, también se combinará mediante AND.
+- **FR-FIL-06 — Aplicar:** el usuario podrá aplicar las condiciones del panel de filtros mediante una acción explícita de búsqueda/aplicación.
+- **FR-FIL-07 — No guardar filtros:** las configuraciones de filtro no se guardarán como vistas persistentes. No debe existir una función de guardar/recuperar búsquedas en el MVP.
+- **FR-FIL-08 — Conservación temporal de búsqueda y filtros:** el texto de búsqueda y los filtros aplicados se conservarán mientras el usuario permanezca en el contexto de la lista de elementos de un tema. Al regresar desde el detalle de un elemento, se conservarán los criterios, pero se volverán a aplicar sobre los datos actuales. El resultado y su ordenación deberán reflejar cualquier modificación realizada durante la consulta del elemento. Al volver desde la lista de elementos a la lista de temas, se descartará el estado temporal de búsqueda y filtrado. La siguiente vez que se acceda al tema, la lista aparecerá sin búsqueda ni filtros activos.
+- **FR-FIL-09 — Limpiar búsqueda y filtros:** cuando exista algún criterio de búsqueda o filtrado activo, se mostrará una acción para limpiar dichos criterios, situada junto al control de acceso al panel de filtros. Al utilizarla, se eliminará el texto de búsqueda y se restablecerán todos los selectores de filtros a «Todas». La lista mostrará nuevamente todos los elementos del tema, aplicando su configuración de ordenación habitual.
+
+### Ordenación
+
+- **FR-SORT-01 — Configuración por tema:** cada tema tendrá su propia configuración de ordenación.
+- **FR-SORT-02 — Criterio final invariable:** toda configuración incluirá siempre, como último criterio, la fecha de creación ascendente (más antiguos primero).
+- **FR-SORT-03 — Prioridades:** antes de la fecha de creación se aplicarán, en orden, los tipos de etiquetas configurados por prioridad.
+- **FR-SORT-04 — Orden interno:** para cada tipo, el orden relativo de sus etiquetas determinará la prioridad de los elementos con etiqueta asignada.
+- **FR-SORT-05 — Sin etiqueta al final:** para un criterio de tipo de etiqueta, los elementos sin etiqueta en ese tipo se situarán después de los que sí tengan una etiqueta.
+- **FR-SORT-06 — Persistencia:** la configuración de ordenación se conservará al cerrar y volver a abrir la aplicación.
+- **FR-SORT-07 — Aplicación universal:** la ordenación se aplicará tanto cuando no existan filtros como cuando haya filtros activos.
+- **FR-SORT-08 — Tipo nuevo:** al crear un tipo de etiqueta, se añadirá como criterio de menor prioridad que los tipos ya existentes, pero por delante del criterio fijo de fecha de creación.
+- **FR-SORT-09 — Etiqueta nueva:** al crear una etiqueta, se añadirá al final del orden de etiquetas de su tipo.
+- **FR-SORT-10 — Borrados:** eliminar un tipo o etiqueta eliminará también su entrada de la configuración de ordenación.
+
+### Ajustes generales
+
+- **FR-SET-01 — Pantalla de ajustes:** la pantalla inicial de temas tendrá un acceso a los ajustes generales.
+- **FR-SET-02 — Secciones:** la pantalla de ajustes tendrá tres apartados: tema visual, importar datos y exportar datos.
+- **FR-SET-03 — Tema visual:** el modo oscuro será el modo predeterminado. El usuario podrá seleccionar modo oscuro o claro.
+- **FR-SET-04 — Persistencia de preferencia:** la preferencia visual se conservará al reiniciar la aplicación.
+
+### Importación y exportación
+
+- **FR-IO-01 — Exportar:** el usuario podrá exportar toda la información de clasificación de la aplicación a un archivo JSON. La preferencia visual (tema oscuro/claro) queda excluida.
+- **FR-IO-02 — Importar:** el usuario podrá importar un archivo JSON compatible.
+- **FR-IO-03 — Estado vacío:** si la aplicación no contiene datos, la importación podrá crear el estado a partir del archivo.
+- **FR-IO-04 — Sobrescritura:** si la aplicación ya contiene datos, se advertirá al usuario de que serán sustituidos y se solicitará confirmación antes de proceder.
+- **FR-IO-05 — Archivo inválido:** un archivo inválido o incompatible se rechazará sin alterar los datos actuales.
+- **FR-IO-06 — Integridad:** la importación debe preservar las relaciones y la configuración de ordenación del archivo.
+- **FR-IO-07 — Portabilidad:** un archivo exportado debe poder importarse en otra instalación vacía de la aplicación.
+- **FR-IO-08 — Preferencia visual local:** la importación no modificará la preferencia visual (tema oscuro/claro) configurada en el dispositivo donde se realiza.
+
+## 6. Requisitos no funcionales
+
+- **NFR-PLAT-01:** aplicación nativa destinada exclusivamente a móviles Android. No se contempla soporte para tablets ni para otras plataformas como iOS, web o Windows.
+- **NFR-OFF-01:** las funciones principales deben operar sin acceso a Internet.
+- **NFR-OFF-02:** no debe requerirse cuenta ni autenticación.
+- **NFR-DATA-01:** la fuente persistente de datos de la aplicación será local en el dispositivo.
+- **NFR-DATA-02:** se utilizará Room sobre SQLite.
+- **NFR-UX-01:** la interfaz visible estará en español; no se requiere soporte de otros idiomas.
+- **NFR-UX-02:** la aplicación tendrá tema oscuro predeterminado y tema claro opcional.
+- **NFR-UX-03:** los colores de las etiquetas deben seguir siendo distinguibles y legibles en ambos temas.
+- **NFR-UX-04 — Diseño responsive:** la interfaz debe adaptarse a los diferentes tamaños de pantalla de los móviles Android. La distribución y las dimensiones de los componentes deben ajustarse al espacio disponible, evitando solapamientos, contenido cortado o elementos inaccesibles. Este requisito no implica soporte para tablets.
+- **NFR-TECH-01:** lenguaje Kotlin y toolkit de interfaz Jetpack Compose.
+- **NFR-TECH-02:** arquitectura MVVM con Repository.
+- **NFR-TECH-03:** el formato de intercambio de datos será JSON.
+- **NFR-TEST-01 — Cobertura de pruebas:** el proyecto deberá alcanzar una cobertura mínima del 60 % de líneas de código de producción, medida globalmente sobre el proyecto. El código de pruebas no forma parte del código de producción medido.
+- **NFR-SCALE-01:** el volumen orientativo esperado es de unos 200 elementos totales, 5 temas, 4 tipos por tema y 3 etiquetas por tipo.
+
+No se ha acordado aún un objetivo numérico de rendimiento ni una versión mínima de Android. Consultar el documento 08.
+
+## 7. Decisiones de producto expresamente pospuestas
+
+- Añadir campos personalizados a los elementos.
+- Incorporar información adicional (duración, descripción, imágenes, etc.).
+- Guardar configuraciones de filtros.
+- Renombrar elementos existentes.
+- Versiones iOS.
+
+
+<!-- Fin del documento 01_REQUISITOS.md -->
+
+---
+
+
+<!-- Inicio del documento 02_REGLAS_DE_NEGOCIO.md -->
+
+# 02. Reglas de negocio
+
+Este documento establece reglas que deben mantenerse independientemente de la pantalla desde la que se ejecute una operación. La UI no es la única responsable de hacer cumplir estas reglas: también deben protegerse en la capa de dominio/repositorio y, cuando proceda, en Room/SQLite.
+
+## 1. Jerarquía de datos
+
+```text
+Aplicación (un único usuario local)
+└── Tema
+    ├── Tipos de etiquetas
+    │   └── Etiquetas
+    ├── Elementos
+    │   └── Asociaciones elemento-etiqueta
+    └── Configuración de ordenación
+```
+
+Los temas son independientes entre sí. Dos temas pueden contener tipos o etiquetas con el mismo nombre; cada registro pertenece exclusivamente a su tema.
+
+## 2. Reglas de nombres y unicidad
+
+### 2.1. Alcance de unicidad
+
+| Recurso | Ámbito de unicidad |
+|---|---|
+| Tema | En toda la aplicación |
+| Tipo de etiqueta | Dentro de su tema |
+| Etiqueta | Dentro de su tema completo, no solamente dentro de su tipo |
+| Elemento | Dentro de su tema |
+
+Por tanto, dos etiquetas con el mismo nombre no pueden coexistir en dos tipos distintos del mismo tema. Sí pueden existir en temas diferentes.
+
+### 2.2. Normalización acordada
+
+- Se eliminan los espacios en blanco al principio y al final del nombre antes de guardarlo.
+- La comparación de unicidad no distingue mayúsculas/minúsculas.
+- Se ignoran las diferencias de acentuación diacrítica, excepto la virgulilla de la `ñ`, que se conserva porque distingue dos letras diferentes.
+- La búsqueda por nombre de elemento es parcial y aplica exactamente las mismas reglas de normalización que la comparación de unicidad.
+- Por tanto, `N` y `n` se consideran equivalentes; `Ñ` y `ñ` también, pero `N` y `Ñ` se consideran diferentes.
+- El nombre mostrado debe conservar su escritura y capitalización originales después de quitar espacios exteriores.
+
+Ejemplo confirmado: `Canción`, `cancion` y ` CANCIÓN ` se tratan como el mismo nombre a efectos de unicidad y búsqueda. En cambio, `Año` y `Ano` se consideran nombres diferentes.
+
+Los espacios internos forman parte del nombre y se conservan exactamente tal como los introduce el usuario. No se colapsan espacios consecutivos, independientemente de su cantidad. Por tanto, `Toy Story`, `Toy  Story` y `Toy   Story` son nombres diferentes a efectos de unicidad y búsqueda. La normalización y la búsqueda no deben reducir ni sustituir secuencias de espacios internos.
+
+### 2.3. Validación básica
+
+**Validación:** tras eliminar espacios exteriores, el nombre debe contener al menos un carácter y no superar los 50 caracteres. Una cadena vacía o compuesta únicamente por espacios en blanco debe rechazarse. El límite se aplica a nombres de temas, tipos de etiquetas, etiquetas y elementos. Los espacios internos cuentan como caracteres y se conservan exactamente; no se colapsan espacios consecutivos.
+
+## 3. Tipos y etiquetas
+
+- Un tipo de etiqueta pertenece a exactamente un tema.
+- Todo tipo de etiqueta existente debe contener una o más etiquetas; no puede persistir un tipo sin etiquetas.
+- Una etiqueta pertenece a exactamente un tipo de etiqueta y, por transitividad, a exactamente un tema.
+- Cada etiqueta tiene identidad estable, nombre y color de la paleta permitida.
+- Cambiar el nombre o color de una etiqueta no crea otra etiqueta ni rompe asociaciones existentes.
+- Cambiar el nombre de un tipo tampoco cambia la identidad ni las relaciones de sus etiquetas.
+- El nombre de la etiqueta es único dentro del tema completo.
+- El color no participa en las reglas de unicidad.
+- Crear un tipo y sus etiquetas iniciales es una única operación lógica: se deben proporcionar al menos una etiqueta y el tipo junto con todas sus etiquetas se persisten en una única transacción.
+- Editar un tipo permite modificar su nombre y añadir, editar o eliminar sus etiquetas; el conjunto final de etiquetas debe contener al menos una.
+- Al eliminar una etiqueta se deben eliminar también sus asociaciones con elementos. No se puede eliminar la última etiqueta de un tipo existente; para retirar todas las etiquetas se debe eliminar el tipo completo.
+- Al crear un tipo con varias etiquetas, su orden inicial será el orden en que el usuario las añadió durante el formulario. Posteriormente, ese orden podrá modificarse desde la configuración de ordenación.
+- Las etiquetas añadidas al editar un tipo se incorporan al final del orden existente de ese tipo.
+
+## 4. Asignación de etiquetas a elementos
+
+- Un elemento pertenece a exactamente un tema.
+- Un elemento puede tener cero o una etiqueta asignada por cada tipo existente en su tema.
+- No se puede asociar a un elemento una etiqueta de otro tema.
+- No se puede asignar más de una etiqueta del mismo tipo a un mismo elemento.
+- La ausencia de asociación representa «No seleccionada».
+- No es obligatorio que un elemento tenga una etiqueta en todos los tipos.
+- La creación de un elemento puede incluir asignaciones iniciales de etiquetas.
+- Las asignaciones pueden modificarse después desde el detalle del elemento.
+- El nombre del elemento no se puede modificar tras la creación.
+
+La restricción «máximo una etiqueta por tipo» debe ser una invariante de datos, no solo una limitación visual del selector.
+
+## 5. Eliminaciones y cambios en cascada
+
+Todas las operaciones de eliminación requieren confirmación explícita. La eliminación es definitiva: no hay papelera ni recuperación desde la aplicación.
+
+| Operación | Efectos obligatorios |
+|---|---|
+| Eliminar elemento | Elimina el elemento y todas sus asociaciones con etiquetas |
+| Eliminar etiqueta | Elimina la etiqueta y todas sus asociaciones de elementos que la utilizaban, siempre que el tipo conserve al menos una etiqueta |
+| Eliminar tipo | Elimina el tipo, todas sus etiquetas y todas las asociaciones relacionadas; esta eliminación completa sí puede retirar todas las etiquetas del tipo |
+| Eliminar tema | Elimina sus elementos, tipos, etiquetas y todas las asociaciones/configuraciones dependientes |
+
+Editar el nombre/color de una etiqueta no elimina ni modifica las asociaciones. Editar el nombre de un tema o tipo conserva sus hijos.
+
+## 6. Configuración de ordenación
+
+### 6.1. Configuración inicial
+
+Cada tema nace con una configuración de ordenación. Al crear un tema, el único criterio inicial es:
+
+1. Fecha de creación del elemento, ascendente (más antiguos primero).
+
+El criterio funcional «Fecha de creación» es obligatorio, permanente y siempre el último criterio. No se puede eliminar ni mover por delante de los criterios de etiquetas.
+
+No se almacenará un atributo temporal de creación en `Item`. La implementación técnica de este criterio será `Item.id ASC`: dado que los IDs se generan con `INTEGER PRIMARY KEY AUTOINCREMENT`, su orden ascendente representa el orden de inserción de los elementos existentes. La interfaz seguirá mostrando el criterio como «Fecha de creación»; el uso del ID es un detalle de implementación.
+
+### 6.2. Prioridad de tipos
+
+Los tipos de etiquetas se ordenan por prioridad. El usuario puede cambiar esa prioridad.
+
+Al crear un tema nuevo no existen tipos, por lo que la configuración contiene solo fecha de creación.
+
+Al crear un tipo de etiqueta nuevo, este se inserta en la última posición entre los tipos de etiqueta, inmediatamente antes del criterio fijo de fecha de creación. Por tanto:
+
+```text
+Antes de crear el nuevo tipo:
+  Tipo A → Tipo B → Fecha de creación
+
+Después de crear Tipo C:
+  Tipo A → Tipo B → Tipo C → Fecha de creación
+```
+
+Los tipos previamente existentes conservan su prioridad. El nuevo tipo tiene menor prioridad que todos ellos y mayor prioridad que la fecha.
+
+### 6.3. Prioridad de etiquetas dentro de un tipo
+
+- Cada tipo dispone de un orden de sus etiquetas.
+- El usuario puede reordenar esas etiquetas.
+- Una etiqueta nueva se añade al final del orden de su tipo.
+- Renombrar o cambiar el color de una etiqueta no cambia su posición.
+- Eliminar una etiqueta elimina su posición de la configuración.
+
+### 6.4. Algoritmo de ordenación
+
+La ordenación de elementos es lexicográfica y sigue esta secuencia:
+
+1. Primer tipo de etiqueta configurado.
+2. Segundo tipo de etiqueta configurado.
+3. Siguientes tipos de etiqueta, en su orden de prioridad.
+4. Fecha de creación ascendente, como criterio final obligatorio.
+
+Para cada tipo:
+
+- Las etiquetas asignadas se comparan según el orden de etiquetas de ese tipo.
+- Un elemento sin etiqueta en ese tipo se coloca después de los elementos que sí tienen etiqueta en ese tipo.
+- Si dos elementos empatan en el criterio actual, se continúa con el siguiente criterio.
+
+Ejemplo: si dos elementos no tienen etiqueta en Visualización, se comparan por el siguiente tipo configurado; si también empatan, se utiliza el criterio funcional «Fecha de creación», implementado mediante `Item.id ASC`. Como cada ID es único dentro de la tabla de elementos, este criterio proporciona un orden total entre los elementos existentes.
+
+### 6.5. Ámbito
+
+La misma configuración se aplica al listado del tema tanto cuando no hay filtros activos como cuando se filtra por nombre o etiquetas.
+
+## 7. Filtrado
+
+### 7.1. Condiciones disponibles
+
+- Coincidencia parcial del nombre del elemento (si el texto de búsqueda no está vacío).
+- Una condición por cada tipo de etiqueta.
+
+Para cada tipo, el selector ofrece tres clases de selección:
+
+- **Todas:** no añade condición para ese tipo. Incluye elementos con etiqueta y sin etiqueta.
+- **Sin etiqueta:** solo incluye elementos que no tienen asociación para ese tipo.
+- **Etiqueta concreta:** solo incluye elementos cuya etiqueta asignada en ese tipo es la seleccionada.
+
+### 7.2. Combinación
+
+Todas las condiciones activas se combinan mediante AND:
+
+- Nombre AND Visualización AND Valoración AND …
+- Si un selector está en «Todas», ese tipo no añade condición.
+- Cada tipo permite como máximo una selección de filtro, por lo que no existe OR entre varias etiquetas de un mismo tipo.
+
+Ejemplo: `Nombre contiene "Toy"` AND `Visualización = Vista` AND `Valoración = 5 estrellas`.
+
+### 7.3. Estado inicial
+
+Al abrir el panel de filtros, cada selector comienza en «Todas». La opción «Sin etiqueta» es distinta de «Todas».
+
+Los filtros no se guardan como vistas persistentes en el MVP.
+
+## 8. Paleta de colores y temas visuales
+
+- Las etiquetas solo pueden usar colores de una paleta predefinida.
+- La paleta debe ser legible sobre el fondo oscuro predeterminado y también sobre el fondo claro opcional.
+- Los colores deben tener identificadores estables para que la exportación/importación no dependa de valores ambiguos.
+- La lista definitiva de colores y sus identificadores aún no está aprobada.
+
+## 9. Ajustes y persistencia
+
+- La preferencia visual inicial es oscuro.
+- El usuario puede seleccionar oscuro o claro.
+- La selección debe persistir entre ejecuciones.
+- La pantalla de ajustes accesible desde la pantalla inicial de temas tiene exactamente tres apartados funcionales: tema visual, importar datos y exportar datos.
+- La preferencia visual queda excluida del archivo de exportación e importación; importar datos no modifica el tema visual configurado localmente.
+
+
+<!-- Fin del documento 02_REGLAS_DE_NEGOCIO.md -->
+
+---
+
+
+<!-- Inicio del documento 03_UX_Y_NAVEGACION.md -->
+
+# 03. UX, pantallas y navegación
+
+Este documento recoge la estructura de pantallas acordada. No constituye un diseño gráfico final: dimensiones, tipografía, iconografía, animaciones y detalles visuales menores no están especificados.
+
+## 1. Principios de interfaz
+
+- La interfaz visible debe estar en español.
+- El fondo y apariencia predeterminados son oscuros.
+- Debe existir una alternativa de tema claro, accesible desde los ajustes generales.
+- La paleta de etiquetas será predefinida y adecuada para ambos temas.
+- La navegación debe ser sencilla y centrada en el flujo temas → elementos → tipos de etiquetas, con la gestión CRUD de etiquetas integrada en la pantalla de creación y edición de cada tipo.
+- Todas las pantallas de la aplicación, excepto la lista inicial de temas, deben disponer de una acción visible para volver a la pantalla anterior.
+- El diseño debe ser responsive y adaptarse a los diferentes tamaños de pantalla de los móviles Android, sin solapamientos ni contenido inaccesible. El alcance no incluye tablets.
+- Los nombres de entidades y componentes del código se escribirán en inglés.
+
+## 2. Mapa general de navegación
+
+```mermaid
+flowchart TD
+    A[Lista de temas] -->|Crear / editar tema| B[Formulario de tema]
+    B -->|Volver / cancelar| A
+    A -->|Abrir tema| C[Lista de elementos del tema]
+    C -->|Volver| A
+    A -->|Ajustes| S[Ajustes generales]
+    C -->|Crear elemento| D[Crear elemento]
+    C -->|Pulsar elemento| E[Detalle del elemento]
+    C -->|Gestionar tipos y etiquetas| F["Gestión de tipos de etiquetas (etiquetas integradas)"]
+    C -->|Configurar ordenación| G[Configuración de ordenación]
+    C -->|Buscar / filtrar| C
+    D -->|Guardar| C
+    D -->|Volver / cancelar| C
+    E -->|Volver| C
+    F -->|Volver| C
+    G -->|Guardar / volver| C
+    S -->|Importar| I[Selector de archivo Android]
+    S -->|Exportar| X[Selector de destino Android]
+    S -->|Volver| A
+```
+
+La acción para acceder a la configuración de ordenación está ubicada en la pantalla del listado de elementos del tema.
+
+## 3. Pantalla 1 — Lista de temas
+
+### Contenido
+
+- Lista de todos los temas.
+- Nombre de cada tema.
+- Acciones para crear, editar el nombre y eliminar temas.
+- Acceso a los ajustes generales.
+
+### Comportamiento
+
+- Los temas se muestran por orden de creación, de más antiguos a más recientes. Los temas creados posteriormente aparecerán después de los existentes. Cambiar el nombre de un tema no modificará su posición en la lista.
+- Crear tema: solicita un nombre; al confirmar crea también la configuración inicial de ordenación con fecha de creación ascendente.
+- Editar tema: solo permite modificar el nombre.
+- Eliminar tema: requiere advertencia y confirmación; al confirmar elimina todo el contenido dependiente del tema.
+- Al pulsar un tema se abre su pantalla de elementos.
+
+## 4. Pantalla 2 — Lista de elementos de un tema
+
+### Contenido
+
+- El nombre del tema como título.
+- Lista de elementos del tema, ya ordenada según la configuración del tema.
+- Campo de búsqueda visible por nombre.
+- Acción para abrir el panel de filtros por etiquetas.
+- Acción para limpiar búsqueda y filtros, visible únicamente cuando exista algún criterio de búsqueda o filtrado activo y situada junto al control de filtros.
+- Acción para crear un elemento.
+- Acción para gestionar tipos de etiquetas y etiquetas.
+- Acción para abrir la configuración de ordenación.
+
+La acción para acceder a la configuración de ordenación está ubicada en esta pantalla.
+
+### Búsqueda y filtros
+
+- El usuario escribe en el buscador visible para filtrar por coincidencia parcial del nombre.
+- La búsqueda ignora mayúsculas/minúsculas y diferencias de acentuación diacrítica, pero distingue `n` de `ñ`.
+- Al pulsar el control de filtros se abre un panel independiente de filtros por etiquetas.
+- El panel contiene un selector para cada tipo de etiqueta.
+- Los valores disponibles en cada selector son «Todas», «Sin etiqueta» y todas las etiquetas de ese tipo.
+- El estado inicial es «Todas» para todos los tipos.
+- El usuario aplica los filtros mediante una acción explícita.
+- Los filtros elegidos se combinan mediante AND con el texto de búsqueda.
+- La ordenación se conserva sobre el resultado filtrado.
+- El texto de búsqueda y los filtros aplicados se conservan al abrir el detalle de un elemento y regresar al listado.
+- Al regresar desde el detalle, los criterios se vuelven a aplicar sobre los datos actuales. El listado refleja las modificaciones realizadas en el detalle, incluida la desaparición de elementos que ya no cumplen los criterios y la actualización de su posición de ordenación.
+- Al volver desde el listado de elementos a la lista de temas, se descarta el estado temporal de búsqueda y filtrado. La siguiente vez que se abra ese tema, el listado comienza sin búsqueda ni filtros activos.
+- Cuando exista algún criterio de búsqueda o filtrado activo, se muestra una acción «Limpiar» junto al control de filtros. Al utilizarla, se vacía el texto de búsqueda y todos los selectores vuelven a «Todas», mostrando todos los elementos del tema según su ordenación.
+
+## 5. Pantalla 3 — Crear elemento
+
+### Contenido
+
+- Campo para introducir el nombre del elemento.
+- Un selector opcional para cada tipo de etiqueta existente en el tema.
+- En cada tipo se puede elegir una etiqueta o dejarlo sin selección.
+- Acción para confirmar la creación.
+
+### Comportamiento
+
+- El nombre es obligatorio y único dentro del tema según las reglas de normalización.
+- El elemento puede crearse sin etiquetas.
+- La asignación inicial de etiquetas es opcional; se puede cambiar después.
+- Tras crear el elemento, vuelve al listado del tema y aparece en su posición de ordenación correspondiente.
+- Esta pantalla dispone de una acción visible para volver al listado del tema sin crear el elemento.
+
+## 6. Pantalla 4 — Detalle del elemento
+
+### Contenido
+
+- Nombre del elemento como título, no editable.
+- Una fila/sección por cada tipo de etiqueta del tema.
+- Cada fila muestra la etiqueta seleccionada o «No seleccionada».
+- Acción para eliminar el elemento.
+
+### Edición de etiquetas
+
+Al pulsar una fila/tipo:
+
+- Se muestra un desplegable o selector con todas las etiquetas de ese tipo.
+- Se incluye una opción «No seleccionada» para retirar una asociación existente.
+- La selección debe impedir elegir etiquetas de otros tipos.
+- Solo puede quedar una etiqueta seleccionada por tipo.
+- Al seleccionar una opción distinta de la asignada previamente, o «No seleccionada», el cambio se guarda inmediatamente en la base de datos. No se requiere una acción posterior de guardado.
+
+### Eliminación
+
+- La acción de eliminar solicita confirmación.
+- Si el usuario confirma, el elemento y todas sus asociaciones se eliminan definitivamente.
+
+## 7. Pantalla 5 — Visualización y edición de tipos de etiquetas
+
+Esta es la única pantalla para gestionar tipos de etiquetas y las etiquetas que pertenecen a ellos. No existe una pantalla independiente para la gestión CRUD de etiquetas.
+
+### Lista de tipos
+
+- Listar los tipos existentes en el tema.
+- Permitir crear un tipo nuevo.
+- Permitir abrir un tipo existente para editarlo.
+- Permitir eliminar un tipo completo con confirmación.
+
+### Crear un tipo
+
+- El usuario introduce el nombre del tipo.
+- Dentro del mismo formulario añade una o más etiquetas.
+- Cada etiqueta requiere un nombre y un color seleccionado de la paleta predefinida.
+- No se puede completar la creación sin al menos una etiqueta.
+- Cuando se añaden varias etiquetas, el orden inicial será el mismo en que se incorporaron al formulario.
+- El tipo y todas sus etiquetas iniciales se crean como una única operación lógica.
+
+### Editar un tipo
+
+- El usuario puede modificar el nombre del tipo.
+- Se muestran todas las etiquetas que pertenecen al tipo.
+- Desde esta misma pantalla puede añadir nuevas etiquetas con nombre y color, modificar el nombre y/o color de las existentes y eliminar etiquetas.
+- Cada eliminación de etiqueta requiere confirmación y elimina sus asociaciones con elementos.
+- No se puede eliminar la última etiqueta ni completar la edición si el resultado deja el tipo sin etiquetas.
+- Las etiquetas modificadas conservan su identidad y sus relaciones con elementos.
+- Las etiquetas añadidas durante la edición se incorporan al final del orden existente.
+
+### Orden de las etiquetas
+
+La gestión CRUD de etiquetas se realiza en esta pantalla, pero su prioridad de ordenación se modifica exclusivamente desde la pantalla de configuración de ordenación, mediante arrastrar y soltar. El orden inicial de las etiquetas de un tipo nuevo es el orden en que se añadieron en su formulario de creación.
+
+### Eliminación de tipos
+
+- Eliminar un tipo completo requiere confirmación.
+- Si se confirma, se eliminan el tipo, todas sus etiquetas y todas las asociaciones correspondientes.
+- La regla de conservar al menos una etiqueta se aplica mientras el tipo exista; no impide eliminar el tipo completo.
+
+La creación y edición del tipo, incluyendo los cambios de sus etiquetas, debe validarse y persistirse de forma transaccional.
+
+## 8. Pantalla 6 — Configuración de ordenación
+
+La configuración es propia de cada tema.
+
+Debe permitir:
+
+1. Reordenar los tipos de etiquetas por prioridad.
+2. Reordenar las etiquetas dentro de cada tipo.
+
+La fecha de creación ascendente permanece siempre como último criterio y no se muestra como un elemento que el usuario pueda quitar o desplazar.
+
+La interacción para modificar las prioridades de los tipos y el orden de las etiquetas dentro de cada tipo será mediante arrastrar y soltar. Al guardar, la nueva prioridad se aplica al listado del tema, con o sin filtros.
+
+## 9. Pantalla 7 — Ajustes generales
+
+Se accede desde la primera pantalla (lista de temas), no desde la pantalla de un tema.
+
+Tiene tres apartados:
+
+1. **Tema visual:** selector entre oscuro y claro. Oscuro predeterminado. La selección persiste localmente.
+2. **Importar datos:** inicia el selector de documentos Android para elegir un JSON; valida y, si hay datos actuales, solicita confirmación de sustitución.
+3. **Exportar datos:** genera un JSON con toda la información de clasificación del usuario, excluyendo la preferencia visual, y permite elegir ubicación/nombre mediante el selector de documentos Android.
+
+## 10. Estados de interfaz que deben contemplarse
+
+La implementación debe contemplar al menos:
+
+- Lista vacía de temas.
+- Tema sin elementos.
+- Tema sin tipos de etiquetas.
+- Formulario de creación o edición de tipo sin etiquetas añadidas todavía; no permite completar la operación hasta incorporar al menos una etiqueta.
+- Elemento sin ninguna etiqueta.
+- Búsqueda sin resultados.
+- Filtro sin resultados.
+- Error de validación de nombre duplicado o vacío.
+- Error al importar archivo.
+- Cancelación del selector de archivos.
+- Confirmación/cancelación de operaciones destructivas.
+
+El texto exacto de los mensajes y el tratamiento visual detallado de cada estado aún no están definidos.
+
+
+<!-- Fin del documento 03_UX_Y_NAVEGACION.md -->
+
+---
+
+
+<!-- Inicio del documento 04_MODELO_DE_DOMINIO_Y_DATOS.md -->
+
+# 04. Modelo de dominio y datos
+
+## 1. Entidades del dominio
+
+El modelo funcional comprende cinco entidades principales y una entidad de asociación.
+
+### Topic (Tema)
+
+Representa un conjunto independiente de elementos y taxonomías de etiquetas.
+
+Atributos lógicos:
+- `id: Long`: clave primaria autogenerada.
+- `name`: nombre visible.
+
+Reglas:
+- El nombre debe ser único globalmente según las reglas de normalización.
+- Contiene cero o más `TagType`.
+- Contiene cero o más `Item`.
+- Tiene una configuración de ordenación siempre existente, representada por el orden de los tipos y el criterio de fecha fijo.
+
+### TagType (Tipo de etiqueta)
+
+Representa una dimensión de clasificación de un tema, por ejemplo «Visualización» o «Valoración».
+
+Atributos lógicos:
+- `id: Long`: clave primaria autogenerada.
+- `topicId: Long`.
+- `name`.
+- `priorityOrder`: posición relativa del tipo en la configuración de ordenación.
+
+Reglas:
+- Pertenece a exactamente un tema.
+- El nombre debe ser único dentro del tema según las reglas de normalización.
+- Contiene una o más `Tag`; un tipo sin etiquetas no es un estado persistente válido.
+- Al crearse, se añade al final de las prioridades de tipos, antes de la fecha de creación fija.
+
+### Tag (Etiqueta)
+
+Representa un valor seleccionable dentro de un tipo.
+
+Atributos lógicos:
+- `id: Long`: clave primaria autogenerada.
+- `tagTypeId: Long`.
+- El tema al que pertenece se obtiene a través de `TagType.topicId`; no se almacena un `topicId` redundante en `Tag`.
+- `name`.
+- `colorKey`: identificador estable de un color predefinido.
+- `sortOrder`: posición relativa dentro de las etiquetas de su tipo.
+
+Reglas:
+- Pertenece a exactamente un tipo y, por transitividad, a un tema.
+- El nombre debe ser único dentro de todo el tema, incluso entre tipos diferentes, según las reglas de normalización.
+- El color debe pertenecer a la paleta aprobada.
+- Al crearse, se añade al final del orden de su tipo.
+
+### Item (Elemento)
+
+Representa el objeto que el usuario quiere clasificar.
+
+Atributos lógicos:
+- `id: Long`: clave primaria autogenerada.
+- `topicId: Long`.
+- `name`.
+
+Reglas:
+- Pertenece a exactamente un tema.
+- El nombre debe ser único dentro de ese tema según las reglas de normalización.
+- El nombre no puede editarse tras la creación.
+- Puede tener cero o más asociaciones de etiqueta, con como máximo una por cada tipo.
+
+### ItemTag (Asociación elemento-etiqueta)
+
+Relaciona un elemento con una etiqueta seleccionada.
+
+Atributos lógicos:
+- `itemId`: identificador del elemento; forma parte de la clave primaria compuesta.
+- `tagTypeId`: identificador del tipo de etiqueta; forma parte de la clave primaria compuesta.
+- `tagId`: identificador de la etiqueta seleccionada.
+
+Reglas:
+- La clave primaria es compuesta por (`itemId`, `tagTypeId`), de modo que un elemento solo puede tener una asociación por tipo.
+- `tagId` y `tagTypeId` deben identificar conjuntamente una etiqueta y el tipo al que realmente pertenece.
+- Cada asociación conecta un elemento y una etiqueta del mismo tema. Como `topicId` no se almacena en `ItemTag` ni en `Tag`, la capa de aplicación debe obtener el tema de la etiqueta a través de `Tag.tagTypeId` → `TagType.topicId` y comprobar que coincide con `Item.topicId` antes de insertar o modificar la asociación, dentro de la misma transacción.
+- La ausencia de fila significa que el elemento no tiene etiqueta seleccionada para ese tipo.
+
+## 2. Diagrama entidad-relación
+
+```mermaid
+erDiagram
+    TOPIC ||--o{ TAG_TYPE : contains
+    TOPIC ||--o{ ITEM : contains
+    TAG_TYPE ||--|{ TAG : defines
+    ITEM ||--o{ ITEM_TAG : has
+    TAG ||--o{ ITEM_TAG : assigned_to
+
+    TOPIC {
+        id Long PK
+        name string
+    }
+    TAG_TYPE {
+        id Long PK
+        topicId Long FK
+        name string
+        priorityOrder integer
+    }
+    TAG {
+        id Long PK
+        tagTypeId Long FK
+        name string
+        colorKey string
+        sortOrder integer
+    }
+    ITEM {
+        id Long PK
+        topicId Long FK
+        name string
+    }
+    ITEM_TAG {
+        itemId Long PK, FK
+        tagTypeId Long PK
+        tagId Long FK
+    }
+```
+
+La relación de `ItemTag` con `Tag` utiliza una clave foránea compuesta por (`tagId`, `tagTypeId`); `tagTypeId` no constituye una clave foránea independiente de `ItemTag` hacia `TagType`.
+
+## 3. Cardinalidades y restricciones
+
+- `Topic 1 — N TagType`.
+- `Topic 1 — N Item`.
+- `TagType 1 — 1..N Tag`.
+- `Item N — M Tag` mediante `ItemTag`, restringido a una etiqueta por tipo para cada elemento.
+- Un elemento no tiene una fila de asociación para tipos no seleccionados.
+
+Reglas de unicidad de nombres (gestionadas por la capa de aplicación):
+
+- `Topic`: nombre único en toda la aplicación.
+- `TagType`: nombre único dentro de su tema.
+- `Tag`: nombre único dentro de su tema completo, independientemente del tipo al que pertenezca.
+- `Item`: nombre único dentro de su tema.
+
+La capa de aplicación comprobará estas reglas mediante la normalización temporal de los nombres. No se definirán restricciones `UNIQUE` en SQLite para los nombres.
+
+La clave primaria de `ItemTag` es compuesta por (`itemId`, `tagTypeId`). Esta clave garantiza que no pueda existir más de una asociación para un mismo elemento y tipo de etiqueta.
+
+La tabla `ItemTag` debe tener:
+- Una clave foránea de `itemId` a `Item.id`, con eliminación en cascada.
+- Una clave foránea compuesta de (`tagId`, `tagTypeId`) a (`Tag.id`, `Tag.tagTypeId`), con eliminación en cascada. Esta relación garantiza que la etiqueta seleccionada pertenece al tipo indicado.
+
+Para que SQLite admita la clave foránea compuesta, `Tag` debe declarar también una restricción o índice único sobre (`id`, `tagTypeId`), aunque `id` ya sea su clave primaria individual.
+
+La coincidencia entre el tema del elemento y el tema de la etiqueta no queda garantizada mediante las claves foráneas de `ItemTag`, ya que esta tabla no almacena `topicId` y `Tag` tampoco almacena ese dato redundante. La capa de aplicación debe obtener el tema de la etiqueta mediante `Tag.tagTypeId` → `TagType.topicId` y comprobar que `Item.topicId == TagType.topicId` antes de insertar o modificar una asociación, dentro de la misma transacción.
+
+La cardinalidad mínima de una etiqueta por tipo no queda garantizada por una clave foránea ordinaria. La capa de dominio/repositorio debe validarla en las operaciones transaccionales de creación, edición e importación; nunca debe confirmarse un estado persistido con un tipo sin etiquetas.
+
+## 4. Propuesta de esquema físico Room/SQLite
+
+La siguiente estructura fija las reglas obligatorias de identificación e integridad en SQLite. Los nombres exactos de las columnas que no se muestran podrán concretarse durante la implementación, respetando las restricciones indicadas.
+
+Para `topics`, `tag_types`, `tags` e `items`, la columna `id` debe declararse obligatoriamente como `INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`. En Kotlin/Room, el atributo correspondiente será `Long` con `@PrimaryKey(autoGenerate = true)`. El esquema SQLite generado por Room deberá verificarse para confirmar que incluye literalmente `AUTOINCREMENT`.
+
+| Tabla | Campos principales | Restricciones importantes |
+|---|---|---|
+| `topics` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `name` | `id` Kotlin `Long`; unicidad del nombre gestionada por la capa de aplicación |
+| `tag_types` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `topic_id`, `name`, `priority_order` | `id` Kotlin `Long`; FK a topic ON DELETE CASCADE; unicidad del nombre gestionada por la capa de aplicación dentro del tema |
+| `tags` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `tag_type_id`, `name`, `color_key`, `sort_order` | `id` Kotlin `Long`; FK a tipo; el tema se obtiene a través de `tag_type_id` y `tag_types.topic_id`; `UNIQUE(id, tag_type_id)` para poder ser destino de la FK compuesta de `item_tags`; unicidad del nombre gestionada por la capa de aplicación dentro del tema completo |
+| `items` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `topic_id`, `name` | `id` Kotlin `Long`; FK a topic ON DELETE CASCADE; unicidad del nombre gestionada por la capa de aplicación dentro del tema |
+| `item_tags` | `item_id INTEGER NOT NULL`, `tag_type_id INTEGER NOT NULL`, `tag_id INTEGER NOT NULL` | Sin ID sustituto; `PRIMARY KEY(item_id, tag_type_id)`; FK `item_id` a `items(id)` y FK compuesta `(tag_id, tag_type_id)` a `tags(id, tag_type_id)`, ambas con eliminación en cascada |
+
+### Notas de integridad
+
+1. La capa de aplicación debe impedir que una etiqueta se asigne a un elemento de otro tema. Como `topic_id` no se almacena en `item_tags` ni en `tags`, debe obtener el tema de la etiqueta mediante la relación `tags.tag_type_id` → `tag_types.id` y comparar `items.topic_id` con `tag_types.topic_id` antes de insertar o modificar la asociación. La comprobación debe realizarse dentro de la misma transacción.
+2. `PRIMARY KEY(item_id, tag_type_id)` impide que un elemento tenga dos etiquetas del mismo tipo, incluso si una operación llega desde una ruta distinta de la UI.
+3. La FK compuesta `(tag_id, tag_type_id)` a `tags(id, tag_type_id)` impide que la asociación indique un tipo distinto del tipo real de la etiqueta. La tabla `tags` debe declarar `UNIQUE(id, tag_type_id)` para habilitar esta referencia compuesta.
+4. Las eliminaciones deben propagarse mediante claves foráneas `ON DELETE CASCADE` o una estrategia transaccional equivalente bien probada. En particular, eliminar un elemento elimina sus asociaciones; eliminar una etiqueta elimina las asociaciones que la referencian; y eliminar un tipo elimina sus etiquetas y, por cascada, sus asociaciones.
+5. La configuración de ordenación se puede representar con `priority_order` en `tag_types` y `sort_order` en `tags`; no es obligatorio crear una tabla independiente.
+6. El criterio funcional «Fecha de creación» es implícito, fijo y no editable; se implementa mediante `items.id ASC`, por lo que no requiere un atributo temporal ni una fila configurable.
+7. Para las entidades `Topic`, `TagType`, `Tag` e `Item`, el SQL generado debe declarar `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`. No se permite omitir `AUTOINCREMENT`.
+8. La importación debe insertar explícitamente los IDs originales de esas cuatro entidades y no reiniciar manualmente `sqlite_sequence`. `AUTOINCREMENT` permitirá que las inserciones posteriores generen IDs superiores al máximo histórico registrado por SQLite para cada tabla.
+
+En Kotlin/Room, el atributo de ID de esas entidades se representará como `Long` con `@PrimaryKey(autoGenerate = true)`. Se debe inspeccionar el esquema exportado/generado por Room como parte de la verificación técnica para confirmar la declaración SQL requerida.
+
+Room permite definir entidades, DAOs y relaciones sobre SQLite; debe utilizarse para gestionar el acceso y las migraciones, no acceder a SQLite directamente desde ViewModels o Composables.
+
+## 5. Normalización de nombres
+
+No se almacenará una representación normalizada del nombre en la base de datos. La normalización se realizará temporalmente en la capa de aplicación mediante una función común utilizada para las comprobaciones de unicidad y la búsqueda por nombre.
+
+El nombre original se conservará en la base de datos y será el único valor almacenado correspondiente al nombre de cada entidad. La representación normalizada se calculará en memoria cuando sea necesario y no se persistirá.
+
+Reglas confirmadas:
+- `trim` de espacios exteriores.
+- comparación sin distinción de mayúsculas/minúsculas.
+- se ignoran las diferencias de acentuación diacrítica, excepto la virgulilla de la `ñ`, que se conserva.
+- `N` y `n` son equivalentes; `Ñ` y `ñ` son equivalentes; `N` y `Ñ` son diferentes.
+- la misma función de normalización se utiliza temporalmente en memoria para las comprobaciones de unicidad y la búsqueda.
+- los espacios internos se conservan exactamente; las secuencias de espacios consecutivos no se colapsan y, por ello, forman parte de las comparaciones de unicidad y del texto de búsqueda.
+
+La implementación debe respetar la distinción entre `n` y `ñ` incluso cuando la `ñ` se represente mediante una `n` seguida de un signo combinante de tilde. No se deben eliminar indiscriminadamente los signos combinantes de forma que `ñ` se convierta en `n`.
+
+## 6. Identificadores
+
+Las cuatro entidades principales persistidas (`Topic`, `TagType`, `Tag` e `Item`) tendrán una clave primaria `id` de tipo Kotlin `Long` (entero con signo de 64 bits). Cada tabla tendrá su propia secuencia; no se requiere unicidad global de IDs entre tablas diferentes.
+
+La declaración SQLite obligatoria para la clave primaria de cada una de esas cuatro tablas será exactamente: **`id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`**. No se permite sustituirla por `INTEGER PRIMARY KEY` sin `AUTOINCREMENT`, porque se requiere que SQLite no reutilice IDs previamente asignados en transacciones confirmadas de la misma tabla. Se permiten saltos en la secuencia; no se exige que los IDs sean consecutivos.
+
+`ItemTag` no tiene un identificador sustituto propio. Su clave primaria física y lógica es compuesta por (`itemId`, `tagTypeId`); `tagId` identifica la etiqueta seleccionada y participa junto con `tagTypeId` en una clave foránea compuesta hacia `Tag(id, tagTypeId)`. `topicId` no se almacena en `ItemTag`: la coincidencia entre el tema del elemento y el de la etiqueta se comprueba en la capa de aplicación dentro de la transacción.
+
+En operaciones normales de creación, Room solicitará la generación automática de IDs para `Topic`, `TagType`, `Tag` e `Item`. En operaciones de importación se insertarán explícitamente los IDs originales. No se debe reiniciar manualmente la secuencia `sqlite_sequence` durante la sustitución de datos.
+
+## 7. Persistencia de ordenación
+
+La prioridad de tipos y etiquetas se conserva en sus respectivas columnas de orden. Para cada tema:
+
+- La lista ordenada de `TagType.priorityOrder` define la prioridad de dimensiones.
+- Dentro de cada tipo, `Tag.sortOrder` define el ranking de etiquetas.
+- El criterio funcional «Fecha de creación» se añade siempre como último criterio implícito y se implementa técnicamente mediante `Item.id ASC`.
+
+Al insertar un tipo, se asigna una prioridad que lo sitúe después de los tipos existentes y antes de la fecha fija. Al borrar un tipo se deben compactar o recalcular las posiciones sin alterar el orden relativo de los restantes.
+
+## 8. Relaciones y consultas principales
+
+El repositorio necesitará soportar como mínimo:
+
+- Listar temas por orden de creación ascendente, utilizando `Topic.id ASC` como criterio técnico.
+- Listar tipos de un tema por prioridad de ordenación.
+- Listar etiquetas de un tipo por su orden.
+- Listar elementos de un tema con sus asignaciones, aplicando ordenación configurable.
+- Buscar elementos por coincidencia parcial normalizada del nombre, realizando la normalización y comparación en la capa de aplicación.
+- Filtrar por `TagType` mediante una etiqueta concreta o ausencia de asociación.
+- Combinar el texto de búsqueda y todas las condiciones de filtros mediante AND.
+- Recuperar el detalle de un elemento con todos los tipos y la etiqueta seleccionada o ausencia.
+- Importar/exportar el grafo completo de datos.
+
+## 9. Migraciones
+
+Room debe mantener el esquema versionado y las migraciones explícitas. No se debe usar destrucción de base de datos como mecanismo ordinario para actualizar la app, porque los datos del usuario son importantes y locales.
+
+
+<!-- Fin del documento 04_MODELO_DE_DOMINIO_Y_DATOS.md -->
+
+---
+
+
+<!-- Inicio del documento 05_ARQUITECTURA_TECNICA.md -->
+
+# 05. Arquitectura técnica
+
+## 1. Decisiones tecnológicas acordadas
+
+| Área | Decisión |
+|---|---|
+| Nombre del proyecto y de la aplicación | Pinax |
+| Application ID | `com.albertomrmekko.pinax` |
+| Namespace de Android y paquete raíz del código Kotlin | `com.albertomrmekko.pinax` |
+| Plataforma | Android (móviles) |
+| Lenguaje | Kotlin |
+| UI | Jetpack Compose |
+| Persistencia estructurada | Room sobre SQLite |
+| Patrón de presentación | MVVM |
+| Acceso a datos | Repository |
+| Formato de intercambio | JSON |
+| Operación | Local, sin cuenta y sin necesidad de Internet |
+
+Estas decisiones han sido aceptadas por el Product Owner.
+
+## 2. Arquitectura lógica propuesta
+
+Se propone una arquitectura sencilla de dos capas principales (UI y datos), con reglas de negocio coordinadas en repositorios/servicios. Una capa de dominio independiente o casos de uso específicos se pueden introducir cuando ayuden a mantener reglas complejas compartidas; no es necesario crear capas o módulos adicionales sin beneficio claro.
+
+```mermaid
+flowchart TD
+    UI[Jetpack Compose UI]
+    VM[ViewModels - MVVM]
+    DOMAIN[Reglas de negocio / servicios de aplicación]
+    REPO[Repositories]
+    DAO[Room DAOs]
+    DB[(Room Database / SQLite)]
+    PREF[Preferencias locales - tecnología pendiente]
+    FILE[Adaptador SAF / JSON]
+
+    UI -->|acciones del usuario| VM
+    VM -->|comandos / observación| DOMAIN
+    DOMAIN --> REPO
+    REPO --> DAO
+    DAO --> DB
+    REPO --> PREF
+    VM -->|estado UI| UI
+    DOMAIN --> FILE
+    FILE -->|JSON + URI concedida| REPO
+```
+
+La dirección de dependencias debe mantenerse: Composables no acceden directamente a DAOs ni a Room; ViewModels no deben ejecutar SQL; los repositorios encapsulan los orígenes de datos.
+
+## 3. Responsabilidades
+
+### UI — Jetpack Compose
+
+- Renderizar las pantallas descritas en `03_UX_Y_NAVEGACION.md`.
+- Capturar acciones del usuario.
+- Mostrar listas, menús, selectores, formularios, confirmaciones, errores y estados vacíos.
+- Recoger un estado observable desde ViewModels.
+- No contener reglas de unicidad, cascada, filtrado o persistencia.
+
+### ViewModels — MVVM
+
+- Exponer el estado de cada pantalla.
+- Recibir acciones de UI y delegar operaciones a repositorios/servicios.
+- Coordinar estados de carga, validación y errores de operaciones.
+- No mantener referencias directas a `Activity`, `Context` ni a DAOs si no es estrictamente necesario.
+- No implementar directamente lógica SQL.
+
+### Reglas de negocio / servicios de aplicación
+
+Responsabilidades sugeridas:
+- Validar los nombres y normalizarlos temporalmente mediante una función común, sin persistir la representación normalizada.
+- Verificar la unicidad según el ámbito de cada entidad, comparando en memoria los nombres normalizados.
+- Asegurar que la comprobación de unicidad y la correspondiente escritura se ejecuten dentro de la misma transacción.
+- Mantener la regla de máximo una etiqueta por tipo y elemento.
+- Inicializar y actualizar prioridades de ordenación.
+- Ejecutar la ordenación lexicográfica.
+- Construir condiciones de filtro AND.
+- Validar consistencia del grafo al importar.
+
+Estas responsabilidades pueden estar dentro de métodos de repositorio o en servicios/casos de uso dedicados. La separación exacta no está cerrada; las reglas de normalización y unicidad deben centralizarse en la capa de aplicación, evitando duplicar su implementación en UI y repositorios. La base de datos no impondrá restricciones de unicidad sobre los nombres.
+
+### Repositories
+
+Repositorios recomendados por responsabilidad (la agrupación final puede ser más compacta):
+
+- `TopicRepository`: CRUD y listado de temas.
+- `TagTypeRepository`: CRUD y orden de tipos.
+- `TagRepository`: CRUD y orden de etiquetas.
+- `ItemRepository`: creación, eliminación, detalle, búsqueda, filtrado y asignaciones.
+- `BackupRepository` o `DataTransferService`: importación/exportación completa.
+- `UserPreferencesRepository`: preferencia visual.
+
+Los repositorios actúan como frontera entre la UI/dominio y las fuentes de datos.
+
+### Persistencia — Room / SQLite
+
+- Entidades Room para `Topic`, `TagType`, `Tag`, `Item` e `ItemTag`.
+- `Topic`, `TagType`, `Tag` e `Item` tendrán `id: Long` con `@PrimaryKey(autoGenerate = true)`; su DDL SQLite obligatorio será `INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`.
+- `ItemTag` no recibe un ID sustituto; su clave primaria compuesta es (`itemId`, `tagTypeId`). `tagId` se valida mediante una clave foránea compuesta (`tagId`, `tagTypeId`) hacia (`Tag.id`, `Tag.tagTypeId`).
+- La entidad `Tag` debe declarar una restricción o índice único sobre (`id`, `tagTypeId`) para que pueda ser referenciada por la clave foránea compuesta de `ItemTag`.
+- `ItemTag` y `Tag` no almacenan `topicId`; la capa de aplicación obtiene el tema de la etiqueta mediante `Tag.tagTypeId` → `TagType.topicId` y comprueba, dentro de la transacción de asignación, que coincide con `Item.topicId`.
+- DAOs para consultas y operaciones.
+- Claves foráneas, índices y restricciones para proteger integridad.
+- Transacciones para operaciones compuestas: crear tema junto a su configuración; crear elemento junto con asignaciones; eliminar jerarquías; importar un conjunto completo.
+- Exportación del esquema Room y migraciones versionadas.
+
+### Preferencias visuales
+
+La preferencia claro/oscuro es configuración de aplicación, no una entidad de dominio. **Jetpack DataStore Preferences es una propuesta técnica**, adecuada para almacenar una preferencia simple y persistente. El Product Owner ha aprobado la necesidad de persistir la selección, pero no ha seleccionado expresamente DataStore.
+
+### Importación/exportación
+
+- El acceso a archivos del usuario se hará mediante el Storage Access Framework de Android.
+- El formato es JSON.
+- La lógica de validación y mapeo JSON no debe residir en Composables.
+- La sustitución de los datos debe ejecutarse como operación atómica en la base de datos.
+
+## 4. Flujos internos principales
+
+### Crear un tema
+
+1. UI envía el nombre al ViewModel.
+2. ViewModel delega en el servicio/repositorio.
+3. Dentro de una única transacción, la capa de aplicación normaliza temporalmente el nombre y comprueba su unicidad global comparándolo con los nombres de los temas existentes, también normalizados en memoria.
+4. Si la validación es satisfactoria, se inserta el tema.
+5. En la misma transacción se crea la configuración implícita de ordenación: fecha de creación ascendente como único criterio.
+6. Se actualiza el estado de UI.
+
+### Editar tema
+
+1. UI envía el identificador del tema y el nuevo nombre al ViewModel.
+2. ViewModel delega en el servicio/repositorio.
+3. Dentro de una única transacción, la capa de aplicación normaliza temporalmente el nuevo nombre y comprueba su unicidad global comparándolo con los nombres de los demás temas, excluyendo el propio tema de la comparación.
+4. Si la validación es satisfactoria, se actualiza únicamente el nombre del tema.
+5. Si la validación o la actualización falla, la operación no debe dejar cambios parciales.
+
+### Crear tipo de etiqueta con sus etiquetas iniciales
+
+1. Recibir el nombre del tipo y una lista de una o más etiquetas, cada una con nombre y color.
+2. Iniciar una única transacción para las comprobaciones y la escritura.
+3. Validar que el nombre del tipo sea válido y único dentro del tema, comparándolo tras normalización temporal con los nombres de los tipos existentes en ese tema.
+4. Validar que la lista contiene al menos una etiqueta.
+5. Validar los nombres de todas las etiquetas y su unicidad en todo el tema, no solo dentro del tipo. La comprobación debe comparar los nombres normalizados de las etiquetas nuevas entre sí y con los nombres de todas las etiquetas existentes en el tema.
+6. Validar que cada color pertenece a la paleta permitida.
+7. Insertar el tipo y todas sus etiquetas iniciales en la misma transacción.
+8. Calcular la prioridad del tipo como último tipo existente, inmediatamente antes de la fecha de creación fija.
+9. Asignar a las etiquetas su `sortOrder` siguiendo exactamente el orden en que se añadieron al formulario.
+10. Si cualquier validación o inserción falla, revertir la operación completa.
+
+### Editar tipo y sus etiquetas
+
+1. Recibir el tipo existente y el conjunto final de cambios: nombre del tipo, etiquetas nuevas, etiquetas modificadas y etiquetas que se eliminarán.
+2. Iniciar una única transacción para las comprobaciones y la escritura.
+3. Validar el nombre del tipo y su unicidad dentro del tema mediante normalización temporal, excluyendo el propio tipo de la comparación.
+4. Validar que el conjunto final de etiquetas contiene al menos una etiqueta.
+5. Validar los nombres y colores de las etiquetas resultantes, aplicando la unicidad de nombre en todo el tema. La comprobación debe considerar el conjunto final de etiquetas, comparando los nombres normalizados entre sí y con las etiquetas del resto del tema; cada etiqueta existente que se esté modificando no debe compararse consigo misma.
+6. Actualizar el nombre del tipo si corresponde.
+7. Insertar las etiquetas nuevas al final del orden existente; las etiquetas modificadas conservan sus IDs y asociaciones.
+8. Eliminar las etiquetas retiradas y sus asociaciones con elementos, siempre que quede al menos una etiqueta en el tipo.
+9. Persistir todas las modificaciones en la misma transacción; si falla una validación o escritura, revertir la operación completa.
+
+No existe un flujo independiente de UI para crear, editar o eliminar etiquetas: esas operaciones se realizan desde la pantalla de creación/edición del tipo. La reordenación de las etiquetas se realiza por separado desde la configuración de ordenación del tema.
+
+### Crear elemento
+
+1. UI envía el nombre del elemento y las asignaciones iniciales al ViewModel.
+2. ViewModel delega en el servicio/repositorio.
+3. Iniciar una única transacción para la comprobación de unicidad y la creación.
+4. La capa de aplicación normaliza temporalmente el nombre y comprueba que no exista otro elemento con un nombre equivalente dentro del mismo tema, comparándolo con los nombres de los elementos existentes en ese tema.
+5. Si la validación es satisfactoria, insertar el elemento junto con sus asignaciones iniciales en la misma transacción.
+6. Si la validación o la inserción falla, revertir la operación completa.
+
+### Asignar etiqueta a elemento
+
+1. Iniciar una transacción y obtener el tipo real de la etiqueta mediante `Tag.tagTypeId`.
+2. Comprobar en la capa de aplicación que el elemento y la etiqueta pertenecen al mismo tema (`Item.topicId == TagType.topicId`).
+3. Insertar o sustituir la asociación identificada por (`itemId`, `tagTypeId`), utilizando el `tagId` seleccionado.
+4. La clave primaria compuesta de `ItemTag` garantiza que no existan dos asociaciones para el mismo elemento y tipo; la clave foránea compuesta garantiza que `tagId` pertenece al `tagTypeId` indicado.
+5. Si la comprobación o la escritura falla, revertir la transacción.
+
+### Filtrar y ordenar elementos
+
+1. Obtener texto de búsqueda y selecciones activas del panel.
+2. Recuperar los elementos candidatos del tema mediante el repositorio/DAO y, en la capa de aplicación, normalizar temporalmente tanto el texto de búsqueda como los nombres de los elementos para realizar la coincidencia parcial.
+3. Convertir `Todas` en ausencia de condición, `Sin etiqueta` en ausencia de asociación y una etiqueta concreta en igualdad por ID.
+4. Combinar el resultado de la búsqueda por nombre y las condiciones de todos los tipos mediante AND.
+5. Aplicar el orden de tipos y etiquetas configurado.
+6. Aplicar `Item.id ASC` como implementación técnica del criterio funcional «Fecha de creación ascendente».
+
+La comparación normalizada de nombres se realizará en Kotlin, en la capa de aplicación, y no mediante una consulta SQL que intente reproducir estas reglas. El resto de filtros y la ordenación pueden ejecutarse con SQL, con una consulta intermedia en memoria o de forma híbrida. Dado el volumen previsto, se recomienda priorizar consistencia y consultas verificables, y medir antes de optimizar.
+
+## 5. Concurrencia y transacciones
+
+Aunque el uso esperado es de un único usuario y una sola instalación, operaciones compuestas deben ser transaccionales. Las comprobaciones de unicidad de nombres y la correspondiente inserción o actualización deben ejecutarse dentro de la misma transacción. Todas las operaciones de creación o edición que afecten a nombres deben pasar por la capa de aplicación, evitando rutas de escritura que eludan esas comprobaciones.
+
+- Crear tema + configuración inicial.
+- Crear elemento + asociaciones iniciales.
+- Crear un tipo + una o más etiquetas iniciales.
+- Editar un tipo + añadir, modificar o eliminar sus etiquetas, manteniendo al menos una.
+- Modificar las asociaciones de un elemento.
+- Eliminar tema/tipo/etiqueta/elemento y sus dependencias.
+- Importar la colección completa.
+
+Una operación que falle no debe dejar un estado parcialmente actualizado.
+
+## 6. Pruebas recomendadas
+
+- Unitarias de la función común de normalización, incluidos acentos, mayúsculas/minúsculas, distinción entre `n` y `ñ` y conservación de espacios internos.
+- Pruebas de repositorio para la unicidad de temas, tipos, etiquetas y elementos según sus respectivos ámbitos.
+- Pruebas de creación y edición que comprueben duplicidades entre registros existentes y entre varios nombres incluidos en una misma operación.
+- Unitarias de algoritmo de búsqueda parcial normalizada.
+- Unitarias de algoritmo de ordenación, incluidos elementos sin etiqueta.
+- Unitarias de construcción de filtros AND.
+- Pruebas de DAO/Room para la clave primaria compuesta de `ItemTag`, la clave foránea compuesta hacia `Tag`, las cascadas y la restricción `UNIQUE(id, tag_type_id)` de `Tag`.
+- Pruebas de repositorio para comprobar que las asociaciones no conectan elementos y etiquetas de temas distintos; verificar que la comprobación se realiza dentro de la transacción.
+- Pruebas de repositorio para operaciones transaccionales.
+- Pruebas de importación/exportación con archivo válido, archivo truncado, versión desconocida, relaciones inválidas y nombres duplicados según las reglas de normalización.
+- Pruebas de UI para flujos principales, mensajes de confirmación y estados vacíos.
+
+La cobertura mínima exigida es del 60 % de líneas de código de producción, medida globalmente sobre el proyecto. El porcentaje se refiere a cobertura de líneas, no a cobertura de ramas o instrucciones.
+
+## 7. Decisiones técnicas aún no cerradas
+
+Consultar `08_DECISIONES_PENDIENTES.md`. Entre otras: minSdk/targetSdk, versiones de Kotlin/Compose/Room, Navigation, inyección de dependencias, DataStore, política de Android Auto Backup y distribución del APK.
+
+## 8. Referencias oficiales
+
+Las tecnologías elegidas tienen documentación oficial mantenida por Android:
+
+- [Jetpack Compose](https://developer.android.com/compose) — toolkit moderno recomendado para interfaces nativas Android.
+- [Room](https://developer.android.com/training/data-storage/room) — abstracción sobre SQLite, con validación de consultas en compilación y soporte para migraciones.
+- [Recomendaciones de arquitectura Android](https://developer.android.com/topic/architecture/recommendations) — UI/data layers, Repository, ViewModel, Flows y flujo unidireccional.
+- [DataStore](https://developer.android.com/topic/libraries/architecture/datastore) — alternativa propuesta para preferencias simples.
+
+
+<!-- Fin del documento 05_ARQUITECTURA_TECNICA.md -->
+
+---
+
+
+<!-- Inicio del documento 06_IMPORTACION_EXPORTACION.md -->
+
+# 06. Importación y exportación
+
+## 1. Objetivo
+
+Permitir que el usuario genere una copia portable de toda la información de la aplicación y pueda restaurarla en otra instalación vacía. La información se intercambia en un archivo JSON.
+
+## 2. Interacción Android recomendada
+
+Se recomienda utilizar el **Storage Access Framework (SAF)** de Android. No es necesario pedir permiso general de lectura/escritura del almacenamiento: el usuario elige un documento o destino mediante el selector del sistema y la aplicación recibe acceso al URI seleccionado.
+
+### Importar
+
+Flujo:
+
+1. En Ajustes, el usuario pulsa «Importar datos».
+2. La app abre el selector del sistema para seleccionar un documento JSON, preferentemente mediante `ACTION_OPEN_DOCUMENT`.
+3. El usuario elige el archivo en Descargas u otra ubicación/proveedor disponible.
+4. La app lee el contenido desde el URI concedido.
+5. La app valida sintaxis JSON, versión de formato, campos obligatorios, tipos, IDs, unicidad, referencias y reglas de negocio.
+6. Si la app ya tiene datos, muestra una advertencia indicando que se sustituirá toda la información actual.
+7. Solo tras la confirmación se reemplaza el conjunto de datos.
+8. La operación se ejecuta en una transacción. Si falla, la base de datos debe conservar el estado anterior.
+9. Se informa del resultado al usuario.
+
+Si la aplicación está vacía, la importación no necesita advertencia de pérdida de datos, aunque se recomienda mostrar un resumen/confirmación de importación.
+
+### Exportar
+
+Flujo:
+
+1. En Ajustes, el usuario pulsa «Exportar datos».
+2. La app construye una instantánea completa de los datos.
+3. Serializa la instantánea a JSON.
+4. Abre el selector del sistema para crear un documento, mediante `ACTION_CREATE_DOCUMENT`.
+5. Propone un nombre de archivo que incluya una fecha, por ejemplo `clasificador_backup_2026-11-25.json`.
+6. El usuario elige la ubicación: puede ser Descargas, almacenamiento local u otra ubicación proporcionada por el sistema.
+7. La app escribe el JSON en el URI concedido e informa del resultado.
+
+`ACTION_CREATE_DOCUMENT` no reemplaza silenciosamente un archivo existente del mismo nombre; Android puede proponer un nombre con sufijo. La app no debe asumir que el destino será siempre Descargas.
+
+## 3. Reglas de sustitución
+
+- La importación no fusiona datos automáticamente.
+- Si existe contenido, se reemplaza por completo después de la confirmación.
+- Si el usuario cancela la confirmación, no se modifica nada.
+- Si el usuario cancela el selector, no se modifica nada.
+- Un archivo mal formado, incompleto, incompatible o con referencias incoherentes se rechaza.
+- La validación debe completarse antes de eliminar los datos actuales.
+- La capa de aplicación comprobará la unicidad de todos los nombres del archivo mediante la misma función de normalización y respetando el ámbito de unicidad de cada entidad.
+- La escritura final debe ser atómica/transaccional.
+- Los errores de lectura, parseo, validación o escritura no deben producir una importación parcial.
+
+## 4. Contenido que debe exportarse
+
+El archivo debe permitir reconstruir toda la información funcional:
+
+- Temas y sus IDs/nombres.
+- Tipos de etiquetas y sus IDs/nombres/prioridades.
+- Etiquetas y sus IDs/nombres/colores/orden dentro del tipo.
+- Elementos y sus IDs/nombres.
+- Asociaciones entre elementos y etiquetas, representadas mediante referencias a los IDs de las etiquetas asignadas. `ItemTag` no incluye un ID propio en el formato actual.
+- La prioridad de ordenación de tipos y etiquetas.
+
+Los IDs originales de `Topic`, `TagType`, `Tag` e `Item` deben exportarse y conservarse exactamente al importar. La importación reconstruirá las asociaciones `ItemTag` a partir de los IDs de los elementos y las etiquetas, sin generar identificadores de asociación. Para cada `tagId` importado, se obtendrá el `tagTypeId` de la etiqueta correspondiente y se insertará la asociación con clave primaria compuesta (`itemId`, `tagTypeId`). La validación de que elemento y etiqueta pertenecen al mismo tema se realizará antes de confirmar la importación.
+
+El criterio funcional «Fecha de creación» no requiere un campo temporal en el JSON: se reconstruye mediante el orden ascendente de los IDs de los elementos (`Item.id ASC`).
+
+La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los datos importables. Una importación no debe modificar la preferencia visual configurada localmente en el dispositivo.
+
+## 5. Borrador de formato JSON
+
+**Estado: BORRADOR TÉCNICO, NO CONTRATO APROBADO.** La elección de JSON está acordada. El tipo de ID en la base de datos (`Long`) y la conservación de los IDs originales de `Topic`, `TagType`, `Tag` e `Item` están aprobados; los IDs se representan como números enteros JSON en este borrador. `ItemTag` no tiene ID propio en la decisión actual. El identificador del formato JSON queda establecido como `pinax-backup`. Este identificador se mantendrá estable entre versiones del esquema. Todavía no se han aprobado la versión inicial ni todos los nombres exactos de propiedades. No existe un campo `creationDate`; el criterio funcional de antigüedad se basa en `Item.id ASC`. La preferencia visual queda expresamente excluida. El siguiente ejemplo muestra una estructura posible para revisión; el implementador no debe fijar los detalles aún pendientes como contrato definitivo sin aprobación.
+
+```json
+{
+  "format": "pinax-backup",
+  "schemaVersion": 1,
+  "exportedAt": "2026-11-25T14:00:00Z",
+  "topics": [
+    {
+      "id": 1,
+      "name": "Películas",
+      "tagTypes": [
+        {
+          "id": 10,
+          "name": "Visualización",
+          "priorityOrder": 0,
+          "tags": [
+            {
+              "id": 100,
+              "name": "Vista",
+              "colorKey": "GREEN",
+              "sortOrder": 0
+            },
+            {
+              "id": 101,
+              "name": "No Vista",
+              "colorKey": "RED",
+              "sortOrder": 1
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": 1000,
+          "name": "Toy Story",
+          "tagIds": [100]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Semántica propuesta del borrador
+
+- `format`: identificador del formato para detectar otros JSON.
+- `schemaVersion`: versión entera del esquema; cambios incompatibles requieren migración/versionado.
+- `exportedAt`: instante en que se generó el archivo.
+- `topics`: colección completa de temas.
+- `tagTypes`: tipos de cada tema en su orden de prioridad.
+- `priorityOrder`: posición entre tipos; la fecha de creación no aparece como tipo y se añade al final automáticamente.
+- `tags`: array no vacío de etiquetas de un tipo; todo tipo incluido en el archivo debe contener al menos una etiqueta.
+- `colorKey`: referencia a un color estable de la paleta, no un color arbitrario.
+- `sortOrder`: posición de la etiqueta dentro de su tipo.
+- `items`: elementos del tema.
+- Los campos `id` de `topics`, `tagTypes`, `tags` e `items` contienen los IDs `Long` originales como números enteros JSON.
+- `tagIds`: IDs numéricos de las etiquetas asignadas al elemento; se omiten tipos sin selección. Cada referencia se resuelve dentro del mismo tema.
+- No existe un ID independiente para una asociación `ItemTag`; las asociaciones se reconstruyen a partir del elemento y los IDs de etiquetas. `tagTypeId` se obtiene de la etiqueta referenciada y, junto con `itemId`, forma la clave primaria compuesta de la asociación.
+- No se exporta una fecha de creación del elemento. El orden de antigüedad se reconstruye mediante `items.id` ascendente.
+
+### Validaciones mínimas propuestas
+
+- El identificador de formato debe ser reconocido.
+- La versión debe estar soportada por la aplicación.
+- IDs únicos en su ámbito y referencias existentes.
+- Cada etiqueta debe pertenecer a un tipo del mismo tema.
+- Cada tipo de etiqueta debe contener al menos una etiqueta; se rechaza un tipo cuyo array `tags` esté vacío o ausente.
+- Cada elemento y sus etiquetas asociadas deben pertenecer al mismo tema.
+- Un elemento no puede tener dos etiquetas del mismo tipo.
+- La capa de aplicación debe comprobar la unicidad de todos los nombres del archivo, aplicando las reglas de normalización y el ámbito de unicidad correspondiente a cada entidad.
+- `colorKey` debe pertenecer a la paleta admitida.
+- Los valores de orden deben ser válidos y no ambiguos.
+- El campo `exportedAt`, si está presente en el formato, debe poder parsearse. No existe una fecha de creación por elemento.
+
+## 6. Compatibilidad futura
+
+El archivo debe estar versionado desde la primera versión. Si una futura versión cambia el esquema:
+
+- La app debe identificar la versión del archivo antes de modificar la base de datos.
+- Debe migrar versiones antiguas explícitamente o rechazarlas con un mensaje comprensible.
+- Nunca debe interpretar silenciosamente un formato desconocido como si fuera el actual.
+- La importación debe conservar los datos existentes si no se puede completar la migración/validación.
+
+## 7. Seguridad y privacidad
+
+- No se envían los datos a un servidor de la aplicación.
+- El proceso usa el URI concedido por el selector del sistema.
+- No se requieren permisos amplios de almacenamiento para el flujo descrito.
+- No se ha decidido aún la política de Android Auto Backup o transferencia de dispositivo. No asumir que está desactivada ni activarla/configurarla de forma específica sin decisión del Product Owner.
+
+## 8. Referencia oficial Android
+
+- [Acceder a documentos y archivos mediante Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files) — describe `ACTION_OPEN_DOCUMENT`, `ACTION_CREATE_DOCUMENT`, el selector del sistema y el acceso mediante URI sin permisos generales.
+
+
+<!-- Fin del documento 06_IMPORTACION_EXPORTACION.md -->
+
+---
+
+
+<!-- Inicio del documento 07_CRITERIOS_DE_ACEPTACION.md -->
+
+# 07. Criterios de aceptación y pruebas
+
+Los siguientes escenarios convierten los requisitos funcionales en comportamientos verificables. Cuando un criterio dependa de una decisión pendiente, se indica expresamente.
+
+## Validación común de nombres
+
+### AC-NAM-01 — Longitud máxima
+
+Los nombres de temas, tipos de etiquetas, etiquetas y elementos de hasta 50 caracteres se aceptan si cumplen el resto de validaciones. Los nombres que superen 50 caracteres se rechazan. La comprobación se realiza después de eliminar los espacios iniciales y finales; los espacios internos cuentan como caracteres.
+
+### AC-NAM-02 — Nombres obligatorios
+
+Una cadena vacía o compuesta únicamente por espacios en blanco se rechaza para cualquiera de las cuatro entidades. Un nombre con espacios exteriores y al menos un carácter no blanco después de eliminarlos se valida normalmente.
+
+### AC-NAM-03 — Conservación de espacios internos
+
+Los espacios internos consecutivos se conservan y no se colapsan. Por tanto, `Toy Story`, `Toy  Story` y `Toy   Story` son valores diferentes a efectos de unicidad y búsqueda.
+
+## 1. Temas
+
+### AC-TOP-01 — Crear tema
+
+**Dado** que el usuario está en la pantalla de temas,  
+**cuando** crea un tema con un nombre válido,  
+**entonces** el tema aparece en la lista y dispone de una configuración de ordenación inicial cuyo único criterio es fecha de creación ascendente.
+
+### AC-TOP-02 — Unicidad global
+
+**Dado** que ya existe un tema con un nombre,  
+**cuando** el usuario intenta crear o renombrar otro tema con el mismo nombre tras normalización,  
+**entonces** la operación se rechaza y se informa del conflicto.
+
+### AC-TOP-03 — Editar nombre
+
+**Dado** un tema existente,  
+**cuando** el usuario cambia su nombre por uno válido y único,  
+**entonces** el nombre se actualiza sin modificar sus elementos, tipos, etiquetas ni configuración.
+
+### AC-TOP-04 — Eliminar tema
+
+**Dado** un tema con elementos y etiquetas,  
+**cuando** el usuario solicita eliminarlo,  
+**entonces** aparece una confirmación; si confirma, desaparece el tema y todos sus datos dependientes; si cancela, nada cambia.
+
+### AC-TOP-05 — Orden cronológico de temas
+
+**Dado** que existen varios temas creados en momentos diferentes,  
+**cuando** se muestra la lista inicial de temas,  
+**entonces** aparecen ordenados desde el más antiguo hasta el más reciente. Cambiar el nombre de un tema no altera su posición en la lista.
+
+## 2. Tipos y etiquetas
+
+### AC-TAG-01 — Unicidad de tipo
+
+Un tipo de etiqueta no puede compartir nombre normalizado con otro tipo del mismo tema, aunque sí puede existir el mismo nombre en otro tema.
+
+### AC-TAG-02 — Unicidad de etiqueta a nivel de tema
+
+Una etiqueta llamada `Vista` en un tipo impide crear otra etiqueta llamada `vista` o `VÍSTA` en otro tipo del mismo tema, pero no impide crear una etiqueta equivalente en otro tema.
+
+### AC-TAG-03 — Cambiar nombre/color
+
+Al cambiar nombre o color de una etiqueta ya asignada, los elementos siguen apuntando a la misma etiqueta y muestran el nuevo nombre/color.
+
+### AC-TAG-04 — Eliminar etiqueta
+
+Al eliminar una etiqueta aparece confirmación. Si se confirma y el tipo conserva al menos una etiqueta, la etiqueta desaparece y los elementos antes asociados quedan sin etiqueta en ese tipo. Si es la última etiqueta del tipo, la eliminación se rechaza; para retirar todas las etiquetas debe eliminarse el tipo completo.
+
+### AC-TAG-05 — Eliminar tipo
+
+Al eliminar un tipo aparece confirmación. Si se confirma, desaparecen el tipo, todas sus etiquetas y todas las asociaciones correspondientes; los demás tipos mantienen su orden relativo.
+
+### AC-TAG-06 — Color limitado
+
+El selector de color solo ofrece entradas de la paleta predefinida; no acepta un valor libre. Los colores deben ser legibles en ambos temas visuales.
+
+### AC-TYP-01 — Crear tipo con una o más etiquetas
+
+Al crear un tipo, el usuario debe proporcionar su nombre y al menos una etiqueta con nombre y color válido. El tipo y sus etiquetas se crean conjuntamente. Si no se añade ninguna etiqueta, la operación se rechaza y no se crea el tipo.
+
+### AC-TYP-02 — Editar tipo y gestionar sus etiquetas
+
+Desde la pantalla de edición de un tipo, el usuario puede modificar el nombre del tipo, añadir etiquetas, modificar el nombre y/o color de etiquetas existentes y eliminar etiquetas. Las etiquetas modificadas conservan sus IDs y asociaciones con elementos.
+
+### AC-TYP-03 — El tipo conserva al menos una etiqueta
+
+No se puede completar la edición de un tipo si el conjunto final de etiquetas está vacío. No se permite eliminar la última etiqueta de un tipo existente. La eliminación del tipo completo sí puede eliminar todas sus etiquetas.
+
+### AC-TYP-04 — Orden inicial de etiquetas
+
+Al crear un tipo con varias etiquetas, el orden inicial de estas coincide con el orden en que se añadieron al formulario. Posteriormente, el usuario puede modificarlo mediante arrastrar y soltar desde la configuración de ordenación.
+
+### AC-TYP-05 — Gestión integrada de etiquetas
+
+La creación, consulta, edición y eliminación de etiquetas se realiza desde la pantalla de creación/edición del tipo. No existe una pantalla independiente para la gestión CRUD de etiquetas. La reordenación sigue estando en la configuración de ordenación.
+
+## 3. Elementos y asignaciones
+
+### AC-ITEM-01 — Crear elemento sin etiquetas
+
+El usuario puede crear un elemento con un nombre válido sin seleccionar ninguna etiqueta.
+
+### AC-ITEM-02 — Crear elemento con etiquetas
+
+Durante la creación, el usuario puede seleccionar una etiqueta o ninguna para cada tipo; no puede seleccionar dos etiquetas del mismo tipo.
+
+### AC-ITEM-03 — Nombre único por tema
+
+No se permiten dos elementos con el mismo nombre normalizado dentro de un tema. El mismo nombre puede existir en otro tema.
+
+### AC-ITEM-04 — Nombre inmutable
+
+En el detalle de un elemento, el nombre se muestra como título no editable. No hay acción para renombrarlo.
+
+### AC-ITEM-05 — Editar asociación
+
+En detalle, cada tipo muestra la etiqueta asignada o «No seleccionada». Al abrir su selector se puede elegir otra etiqueta del mismo tipo o «No seleccionada».
+
+### AC-ITEM-06 — Eliminar elemento
+
+La eliminación requiere confirmación. Si se confirma, el elemento y sus asociaciones desaparecen definitivamente. Si se cancela, no cambia nada.
+
+### AC-ITEM-07 — Integridad de tipo/tema
+
+La capa de aplicación rechaza, dentro de la transacción correspondiente, cualquier asignación que conecte un elemento con una etiqueta de un tema distinto. La base de datos impide que un elemento tenga más de una etiqueta del mismo tipo mediante la clave primaria compuesta (`itemId`, `tagTypeId`) de `ItemTag`, y garantiza que `tagId` pertenece al `tagTypeId` indicado mediante la clave foránea compuesta hacia `Tag`.
+
+### AC-ITEM-08 — Guardado inmediato de asociación
+
+Al cambiar la etiqueta de un tipo en el detalle del elemento, o seleccionar «No seleccionada», la modificación queda persistida inmediatamente sin pulsar un botón adicional de guardado. Al salir y volver a abrir el detalle, se muestra la nueva asignación.
+
+## 4. Búsqueda y filtros
+
+### AC-FIL-01 — Búsqueda parcial
+
+Con elementos `Toy Story`, `Toy Story 2` y `Matrix`, buscar `Toy` muestra los dos primeros y excluye `Matrix`.
+
+### AC-FIL-02 — Búsqueda insensible a mayúsculas/tildes
+
+Buscar `cancion` encuentra un elemento llamado `Canción`. Buscar `TOY` encuentra `Toy Story`.
+
+### AC-FIL-03 — «Todas»
+
+Un tipo con filtro «Todas» no restringe el resultado por ese tipo; incluye elementos con etiqueta y sin etiqueta.
+
+### AC-FIL-04 — «Sin etiqueta»
+
+Un tipo con filtro «Sin etiqueta» solo incluye elementos que no tengan asociación para ese tipo.
+
+### AC-FIL-05 — AND entre condiciones
+
+Si se selecciona Visualización = Vista y Valoración = 5 estrellas, solo aparecen elementos que cumplen ambas condiciones.
+
+### AC-FIL-06 — AND con búsqueda
+
+Si además se busca `Toy`, el resultado debe cumplir simultáneamente la coincidencia del nombre y todos los filtros activos.
+
+### AC-FIL-07 — Una selección por tipo
+
+El panel no permite seleccionar simultáneamente dos etiquetas diferentes del mismo tipo.
+
+### AC-FIL-08 — Actualización de resultados al regresar del detalle
+
+Dado un listado con búsqueda y filtros aplicados, cuando el usuario accede al detalle de un elemento y modifica sus asociaciones de etiquetas, al regresar se mantienen los criterios y se recalcula el resultado sobre los datos actuales. Si el elemento deja de cumplirlos, desaparece del listado. Si continúa cumpliéndolos, aparece en la posición que le corresponda según la ordenación actual.
+
+### AC-FIL-09 — Restablecimiento al regresar a temas
+
+Dado un tema con búsqueda o filtros activos, cuando el usuario vuelve desde su lista de elementos a la lista de temas y posteriormente vuelve a abrir ese tema, el listado aparece sin búsqueda ni filtros activos.
+
+### AC-FIL-10 — Limpiar búsqueda y filtros
+
+Dado un listado con algún criterio de búsqueda o filtrado activo, cuando el usuario pulsa «Limpiar», se vacía el texto de búsqueda, todos los selectores vuelven a «Todas» y se muestran todos los elementos del tema en su orden correspondiente.
+
+## 5. Ordenación
+
+### AC-SORT-01 — Orden inicial
+
+En un tema recién creado sin tipos, los elementos se muestran del más antiguo al más reciente.
+
+### AC-SORT-02 — Nuevo tipo
+
+Si el orden es Tipo A → Tipo B → fecha y se crea Tipo C, el nuevo orden queda Tipo A → Tipo B → Tipo C → fecha.
+
+### AC-SORT-03 — Nuevo tag
+
+Una etiqueta nueva se añade al final del orden de etiquetas de su tipo.
+
+### AC-SORT-04 — Orden lexicográfico
+
+Los elementos se comparan primero por el primer tipo, después por el segundo, etc.; el criterio funcional «Fecha de creación» es el último. Su implementación técnica es `Item.id ASC`.
+
+### AC-SORT-05 — Sin etiqueta al final
+
+Para un tipo concreto, los elementos con una etiqueta asignada aparecen antes que los elementos sin etiqueta en ese tipo. Si dos elementos empatan en el criterio actual, se continúa con el siguiente criterio.
+
+### AC-SORT-06 — Orden con filtros
+
+Aplicar filtros no elimina ni modifica la configuración de ordenación; el subconjunto resultante conserva el mismo orden relativo.
+
+### AC-SORT-07 — Persistencia
+
+Tras modificar el orden y cerrar/reabrir la aplicación, la prioridad de tipos y etiquetas se conserva.
+
+### AC-SORT-08 — Reordenación mediante arrastrar y soltar
+
+El usuario puede cambiar mediante arrastrar y soltar el orden de prioridad de los tipos y, dentro de cada tipo, el orden de sus etiquetas. Al guardar y volver a abrir la configuración, se conserva el nuevo orden. La fecha de creación permanece como último criterio y no puede desplazarse.
+
+### AC-SORT-09 — Antigüedad mediante ID
+
+Cuando dos elementos empatan en todos los criterios de etiquetas, el elemento con menor `Item.id` aparece primero. Las nuevas inserciones reciben IDs superiores a los IDs asignados previamente en la tabla de elementos dentro de esa base de datos.
+
+## 6. Ajustes
+
+### AC-SET-01 — Tema predeterminado
+
+En una instalación nueva, la interfaz se inicia en modo oscuro.
+
+### AC-SET-02 — Cambio de tema
+
+El usuario puede cambiar a modo claro y volver a modo oscuro desde Ajustes. La selección se mantiene al reiniciar.
+
+### AC-SET-03 — Localización
+
+Todos los textos visibles al usuario están en español. No se requiere idioma adicional.
+
+## Navegación y adaptación de interfaz
+
+### AC-NAV-01 — Volver a la pantalla anterior
+
+Todas las pantallas de la aplicación excepto la lista inicial de temas disponen de una acción visible para volver a la pantalla anterior. La lista de elementos vuelve a la lista de temas; los formularios y pantallas secundarias vuelven a la pantalla desde la que se abrieron.
+
+### AC-UX-04 — Diseño responsive en móviles Android
+
+La interfaz se adapta a los diferentes tamaños de pantalla de móviles Android. En las distintas dimensiones probadas, los componentes no se solapan, el contenido no queda cortado y las acciones siguen siendo accesibles. Este criterio no extiende el alcance a tablets.
+
+## 7. Importación y exportación
+
+### AC-IO-01 — Exportación completa
+
+La exportación contiene temas, tipos, etiquetas, colores, prioridades, IDs originales, nombres de elementos y asociaciones suficientes para reconstruir el estado de clasificación. No contiene fechas de creación individuales.
+
+### AC-IO-08 — Conservación de identificadores
+
+Al exportar e importar se conservan exactamente los IDs originales de `Topic`, `TagType`, `Tag` e `Item`. Las asociaciones `ItemTag` se reconstruyen mediante las referencias de IDs de elementos y etiquetas; no se genera ni se importa un ID propio de `ItemTag` en la decisión actual. Tras la importación, las nuevas inserciones reciben IDs generados automáticamente y superiores a los IDs máximos registrados por SQLite para cada tabla.
+
+### AC-IO-02 — Importación a aplicación vacía
+
+Un archivo válido crea en la instalación destino todos los temas y datos contenidos.
+
+### AC-IO-03 — Sustitución confirmada
+
+Si ya existen datos, la app informa que se sustituirán. Solo tras confirmación se reemplaza el conjunto completo.
+
+### AC-IO-04 — Cancelar sustitución
+
+Si el usuario cancela, los datos existentes permanecen intactos.
+
+### AC-IO-05 — Archivo inválido
+
+Un JSON mal formado, una versión no admitida o referencias inconsistentes se rechazan sin alterar ningún dato existente.
+
+### AC-IO-06 — Fallo durante importación
+
+Si se produce un error durante la escritura, la operación se revierte y no queda una importación parcial.
+
+### AC-IO-07 — Selección de archivo/destino
+
+La app utiliza el selector de documentos Android; no presupone que los archivos estén en Descargas y no solicita acceso general al almacenamiento para esta operación.
+
+### AC-IO-09 — Importación rechaza tipos sin etiquetas
+
+Un archivo que contenga un tipo de etiqueta cuyo array de etiquetas esté vacío o ausente se rechaza íntegramente. La base de datos actual permanece sin cambios.
+
+## 8. Operación offline
+
+### AC-OFF-01
+
+Con el dispositivo en modo avión, las funciones de consulta, creación, edición de etiquetas, eliminación, búsqueda, filtrado, ordenación e importación/exportación de archivos locales siguen funcionando (exceptuando proveedores de archivos que dependan de red, que son externos al funcionamiento local de la app).
+
+
+<!-- Fin del documento 07_CRITERIOS_DE_ACEPTACION.md -->
+
+---
+
+
+<!-- Inicio del documento 08_DECISIONES_PENDIENTES.md -->
+
+# 08. Decisiones pendientes del Product Owner
+
+Este documento evita que el agente implementador invente detalles. Los requisitos funcionales centrales están acordados, pero los siguientes asuntos siguen abiertos o solo cuentan con una propuesta técnica.
+
+## A. Decisiones de producto pendientes
+
+| ID | Asunto | Estado actual / opciones | Impacto |
+|---|---|---|---|
+| P-04 | Paleta de colores | Se acordó paleta fija compatible con tema claro y oscuro; no se han seleccionado los colores ni sus identificadores. | UI, almacenamiento, JSON. |
+| P-11 | Mensajes exactos | No se han redactado textos de error, advertencias o confirmación. | UX/copy. |
+
+## B. Decisiones técnicas pendientes
+
+| ID | Asunto | Propuesta que se puede evaluar | Impacto |
+|---|---|---|---|
+| T-01 | `minSdk` y `targetSdk` | Elegir versiones compatibles con la base de dispositivos objetivo y requisitos vigentes de publicación/instalación. | Compatibilidad y dependencias. |
+| T-02 | Versiones Kotlin, Compose, Room y Gradle | Fijar versiones compatibles al crear el proyecto. | Build reproducible. |
+| T-03 | Navegación | Usar Navigation Compose (o solución actual equivalente) para las pantallas. No seleccionado todavía. | Estructura UI. |
+| T-04 | Preferencias de tema | Jetpack DataStore Preferences es una opción adecuada para almacenar `DARK`/`LIGHT`; aceptada como propuesta, no como decisión explícita. | Persistencia de preferencia. |
+| T-05 | Inyección de dependencias | Decidir entre construcción manual sencilla y framework DI. | Wiring de dependencias. |
+| T-08 | Formato definitivo JSON | Versión inicial, nombres exactos de todas las propiedades y detalles del esquema. El identificador del formato (`pinax-backup`) está decidido. El tipo de ID (`Long`), la conservación de IDs originales y la ausencia de fecha de creación por elemento están decididos. La exclusión de la preferencia visual está confirmada. El ejemplo de `06_IMPORTACION_EXPORTACION.md` es solo borrador. | Import/export interoperable. |
+| T-09 | Android Auto Backup / transferencia de dispositivo | Decidir si se permite backup de sistema/transferencia entre dispositivos o si se excluye la base de datos. No está aprobado desactivarlo. | Privacidad y expectativas de respaldo. |
+| T-11 | Distribución | Se ha explicado APK como opción conocida, pero no se ha decidido canal de distribución, firma ni actualización. | Release. |
+| T-12 | Rendimiento | No se ha fijado umbral (p. ej. tiempo máximo de búsqueda/ordenación). El volumen esperado es moderado. | Criterios de calidad. |
+| T-14 | Seguridad local | No se decidió cifrado de base de datos ni protección adicional; no asumir que existe. | Datos almacenados en el dispositivo. |
+| T-16 | Persistencia de la configuración de ordenación | Decidir si se mantiene el enfoque actual, que almacena `priorityOrder` en `TagType` y `sortOrder` en `Tag`, o se sustituye por una tabla independiente asociada a cada tema que almacene conjuntamente la configuración de ordenación (por ejemplo, mediante JSON u otro formato). La decisión queda abierta; no cambiar el enfoque actual ni implementar la tabla independiente hasta que el Product Owner cierre esta cuestión. | Modelo de datos, consultas, operaciones de reordenación, transacciones e importación/exportación. |
+| T-17 | Creación de pipeline CI/CD | Pendiente de definir. No se ha decidido todavía la herramienta, el alcance ni las comprobaciones y automatizaciones que incluirá. | Automatización del build, pruebas y controles de calidad del proyecto. |
+
+## C. Cómo gestionar estos pendientes
+
+- No bloquean la elaboración de los documentos ni la implementación de las funcionalidades que no dependen de ellos.
+- Antes de implementar una parte afectada, el agente debe presentar al Product Owner las opciones y una recomendación breve.
+- Tras una decisión, registrar el resultado en el contrato y actualizar los diagramas/modelo si corresponde.
+- No convertir una recomendación del agente en requisito aprobado sin aceptación expresa.
+
+## D. Aclaración importante sobre backup automático de Android
+
+La exportación JSON manual es la funcionalidad de respaldo explícitamente acordada. La política de backup automático de Android sigue pendiente. El hecho de que la aplicación no necesite Internet no determina por sí solo si Android puede incluir datos de la app en sus mecanismos de copia/transferencia del sistema; esa decisión debe tratarse aparte.
+
+
+<!-- Fin del documento 08_DECISIONES_PENDIENTES.md -->
+
+---
