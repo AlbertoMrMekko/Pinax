@@ -932,6 +932,14 @@ flowchart TD
 
 La dirección de dependencias debe mantenerse: Composables no acceden directamente a DAOs ni a Room; ViewModels no deben ejecutar SQL; los repositorios encapsulan los orígenes de datos.
 
+### Inyección de dependencias
+
+Se utilizará inyección de dependencias manual. Un contenedor de aplicación construirá y compartirá las dependencias de larga duración, como la base de datos Room y los repositorios. Las clases recibirán sus dependencias preferentemente por constructor, lo que permitirá sustituirlas por implementaciones de prueba.
+
+Los ViewModels se crearán mediante factories y se vincularán al ciclo de vida de la pantalla o de navegación correspondiente; no se mantendrán como objetos globales en el contenedor. Su integración concreta con la navegación queda pendiente de la decisión sobre navegación.
+
+Si la aplicación crece y la gestión manual de dependencias o de sus ciclos de vida se vuelve difícil de mantener, se podrá reconsiderar el uso de Hilt. Su adopción no está decidida.
+
 ## 3. Responsabilidades
 
 ### UI — Jetpack Compose
@@ -978,6 +986,8 @@ Repositorios recomendados por responsabilidad (la agrupación final puede ser m�
 Los repositorios actúan como frontera entre la UI/dominio y las fuentes de datos.
 
 ### Persistencia — Room / SQLite
+
+La base de datos local de Pinax no tendrá una capa adicional de cifrado. No se requiere gestión de claves de cifrado ni protección adicional específica de la base de datos para el MVP.
 
 - Entidades Room para `Topic`, `TagType`, `Tag`, `Item` e `ItemTag`.
 - `Topic`, `TagType`, `Tag` e `Item` tendrán `id: Long` con `@PrimaryKey(autoGenerate = true)`; su DDL SQLite obligatorio será `INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`.
@@ -1121,9 +1131,15 @@ La cobertura mínima exigida es del 60 % de líneas de código de producción, m
 
 La compatibilidad conjunta de estas versiones y de las herramientas de compilación deberá comprobarse mediante una compilación, la generación de código de Room y una prueba básica de base de datos.
 
+### Distribución, firma y actualización
+
+Pinax se distribuirá fuera de tiendas mediante un archivo APK compartido e instalado manualmente en el dispositivo. Las actualizaciones se entregarán e instalarán de la misma manera, sin descarga automática ni aviso de actualización en la aplicación.
+
+Los APK de distribución se firmarán con una clave de release propia. La clave y sus contraseñas se conservarán de forma segura para poder firmar las siguientes versiones. Cada actualización conservará el identificador de aplicación `com.albertomrmekko.pinax` y una firma compatible, e incrementará `versionCode`. `versionName` identificará la versión visible para el usuario.
+
 ## 7.1. Decisiones técnicas aún no cerradas
 
-Consultar `08_DECISIONES_PENDIENTES.md`. Entre otras: Navigation, inyección de dependencias, DataStore, política de Android Auto Backup y distribución del APK.
+Consultar `08_DECISIONES_PENDIENTES.md`. Entre otras: Navigation y DataStore.
 
 ## 8. Referencias oficiales
 
@@ -1304,7 +1320,7 @@ El archivo debe estar versionado desde la primera versión. Si una futura versi�
 - No se envían los datos a un servidor de la aplicación.
 - El proceso usa el URI concedido por el selector del sistema.
 - No se requieren permisos amplios de almacenamiento para el flujo descrito.
-- No se ha decidido aún la política de Android Auto Backup o transferencia de dispositivo. No asumir que está desactivada ni activarla/configurarla de forma específica sin decisión del Product Owner.
+- La copia, recuperación y transferencia de los datos de clasificación se realizarán mediante la exportación e importación manual de archivos JSON. La aplicación excluirá sus datos de los mecanismos automáticos de copia y transferencia de Android, mediante la configuración aplicable a las versiones compatibles. La preferencia visual permanece local y queda excluida del archivo JSON.
 
 ## 8. Referencia oficial Android
 
@@ -1633,12 +1649,8 @@ Este documento evita que el agente implementador invente detalles. Los requisito
 |---|---|---|---|
 | T-03 | Navegación | Usar Navigation Compose (o solución actual equivalente) para las pantallas. No seleccionado todavía. | Estructura UI. |
 | T-04 | Preferencias de tema | Jetpack DataStore Preferences es una opción adecuada para almacenar `DARK`/`LIGHT`; aceptada como propuesta, no como decisión explícita. | Persistencia de preferencia. |
-| T-05 | Inyección de dependencias | Decidir entre construcción manual sencilla y framework DI. | Wiring de dependencias. |
 | T-08 | Formato definitivo JSON | Versión inicial, nombres exactos de todas las propiedades y detalles del esquema. El identificador del formato (`pinax-backup`) está decidido. El tipo de ID (`Long`), la conservación de IDs originales y la ausencia de fecha de creación por elemento están decididos. La exclusión de la preferencia visual está confirmada. El ejemplo de `06_IMPORTACION_EXPORTACION.md` es solo borrador. | Import/export interoperable. |
-| T-09 | Android Auto Backup / transferencia de dispositivo | Decidir si se permite backup de sistema/transferencia entre dispositivos o si se excluye la base de datos. No está aprobado desactivarlo. | Privacidad y expectativas de respaldo. |
-| T-11 | Distribución | Se ha explicado APK como opción conocida, pero no se ha decidido canal de distribución, firma ni actualización. | Release. |
 | T-12 | Rendimiento | No se ha fijado umbral (p. ej. tiempo máximo de búsqueda/ordenación). El volumen esperado es moderado. | Criterios de calidad. |
-| T-14 | Seguridad local | No se decidió cifrado de base de datos ni protección adicional; no asumir que existe. | Datos almacenados en el dispositivo. |
 | T-17 | Creación de pipeline CI/CD | Pendiente de definir. No se ha decidido todavía la herramienta, el alcance ni las comprobaciones y automatizaciones que incluirá. | Automatización del build, pruebas y controles de calidad del proyecto. |
 
 ## C. Cómo gestionar estos pendientes
@@ -1650,7 +1662,7 @@ Este documento evita que el agente implementador invente detalles. Los requisito
 
 ## D. Aclaración importante sobre backup automático de Android
 
-La exportación JSON manual es la funcionalidad de respaldo explícitamente acordada. La política de backup automático de Android sigue pendiente. El hecho de que la aplicación no necesite Internet no determina por sí solo si Android puede incluir datos de la app en sus mecanismos de copia/transferencia del sistema; esa decisión debe tratarse aparte.
+La exportación e importación manual de JSON es el mecanismo acordado para respaldar, recuperar y transferir los datos de clasificación. La aplicación excluirá sus datos de los mecanismos automáticos de copia y transferencia de Android mediante la configuración aplicable a las versiones compatibles. La preferencia visual permanece local y queda excluida del JSON.
 
 
 <!-- Fin del documento 08_DECISIONES_PENDIENTES.md -->
