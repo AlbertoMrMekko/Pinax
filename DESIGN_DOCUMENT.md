@@ -343,6 +343,8 @@ Para cada tipo:
 
 Ejemplo: si dos elementos no tienen etiqueta en Visualización, se comparan por el siguiente tipo configurado; si también empatan, se utiliza el criterio funcional «Fecha de creación», implementado mediante `Item.id ASC`. Como cada ID es único dentro de la tabla de elementos, este criterio proporciona un orden total entre los elementos existentes.
 
+El resultado de este algoritmo se materializa en `Item.position`, único dentro de cada tema. Las consultas de listado recuperan los elementos mediante `ORDER BY position ASC`, sin volver a calcular la ordenación lexicográfica.
+
 ### 6.5. Ámbito
 
 La misma configuración se aplica al listado del tema tanto cuando no hay filtros activos como cuando se filtra por nombre o etiquetas.
@@ -666,7 +668,7 @@ Atributos lógicos:
 - El tema al que pertenece se obtiene a través de `TagType.topicId`; no se almacena un `topicId` redundante en `Tag`.
 - `name`.
 - `colorKey`: identificador estable de un color predefinido.
-- `sortOrder`: posición relativa dentro de las etiquetas de su tipo.
+- `priorityOrder`: posición relativa dentro de las etiquetas de su tipo.
 
 Reglas:
 - Pertenece a exactamente un tipo y, por transitividad, a un tema.
@@ -682,12 +684,14 @@ Atributos lógicos:
 - `id: Long`: clave primaria autogenerada.
 - `topicId: Long`.
 - `name`.
+- `position: Long`: posición materializada del elemento en el orden de su tema.
 
 Reglas:
 - Pertenece a exactamente un tema.
 - El nombre debe ser único dentro de ese tema según las reglas de normalización.
 - El nombre no puede editarse tras la creación.
 - Puede tener cero o más asociaciones de etiqueta, con como máximo una por cada tipo.
+- `position` es un dato derivado de las asignaciones, las prioridades y `Item.id`; su valor debe ser único dentro del tema y respetar el orden lexicográfico acordado.
 
 ### ItemTag (Asociación elemento-etiqueta)
 
@@ -729,12 +733,13 @@ erDiagram
         tagTypeId Long FK
         name string
         colorKey string
-        sortOrder integer
+        priorityOrder integer
     }
     ITEM {
         id Long PK
         topicId Long FK
         name string
+        position Long
     }
     ITEM_TAG {
         itemId Long PK, FK
@@ -784,8 +789,8 @@ Para `topics`, `tag_types`, `tags` e `items`, la columna `id` debe declararse ob
 |---|---|---|
 | `topics` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `name` | `id` Kotlin `Long`; unicidad del nombre gestionada por la capa de aplicación |
 | `tag_types` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `topic_id`, `name`, `priority_order` | `id` Kotlin `Long`; FK a topic ON DELETE CASCADE; unicidad del nombre gestionada por la capa de aplicación dentro del tema |
-| `tags` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `tag_type_id`, `name`, `color_key`, `sort_order` | `id` Kotlin `Long`; FK a tipo; el tema se obtiene a través de `tag_type_id` y `tag_types.topic_id`; `UNIQUE(id, tag_type_id)` para poder ser destino de la FK compuesta de `item_tags`; unicidad del nombre gestionada por la capa de aplicación dentro del tema completo |
-| `items` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `topic_id`, `name` | `id` Kotlin `Long`; FK a topic ON DELETE CASCADE; unicidad del nombre gestionada por la capa de aplicación dentro del tema |
+| `tags` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `tag_type_id`, `name`, `color_key`, `priority_order` | `id` Kotlin `Long`; FK a tipo; el tema se obtiene a través de `tag_type_id` y `tag_types.topic_id`; `UNIQUE(id, tag_type_id)` para poder ser destino de la FK compuesta de `item_tags`; unicidad del nombre gestionada por la capa de aplicación dentro del tema completo |
+| `items` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `topic_id`, `name`, `position INTEGER NOT NULL` | `id` y `position` Kotlin `Long`; FK a topic ON DELETE CASCADE; índice compuesto no único (`topic_id`, `position`); unicidad de `position` dentro del tema mantenida por la capa de aplicación; unicidad del nombre gestionada por la capa de aplicación dentro del tema |
 | `item_tags` | `item_id INTEGER NOT NULL`, `tag_type_id INTEGER NOT NULL`, `tag_id INTEGER NOT NULL` | Sin ID sustituto; `PRIMARY KEY(item_id, tag_type_id)`; FK `item_id` a `items(id)` y FK compuesta `(tag_id, tag_type_id)` a `tags(id, tag_type_id)`, ambas con eliminación en cascada |
 
 ### Notas de integridad
@@ -794,7 +799,7 @@ Para `topics`, `tag_types`, `tags` e `items`, la columna `id` debe declararse ob
 2. `PRIMARY KEY(item_id, tag_type_id)` impide que un elemento tenga dos etiquetas del mismo tipo, incluso si una operación llega desde una ruta distinta de la UI.
 3. La FK compuesta `(tag_id, tag_type_id)` a `tags(id, tag_type_id)` impide que la asociación indique un tipo distinto del tipo real de la etiqueta. La tabla `tags` debe declarar `UNIQUE(id, tag_type_id)` para habilitar esta referencia compuesta.
 4. Las eliminaciones deben propagarse mediante claves foráneas `ON DELETE CASCADE` o una estrategia transaccional equivalente bien probada. En particular, eliminar un elemento elimina sus asociaciones; eliminar una etiqueta elimina las asociaciones que la referencian; y eliminar un tipo elimina sus etiquetas y, por cascada, sus asociaciones.
-5. La configuración de ordenación se puede representar con `priority_order` en `tag_types` y `sort_order` en `tags`; no es obligatorio crear una tabla independiente.
+5. La configuración de ordenación se persistirá mediante `priority_order` en `tag_types` y `priority_order` en `tags`. No se creará una tabla `OrderConfiguration`.
 6. El criterio funcional «Fecha de creación» es implícito, fijo y no editable; se implementa mediante `items.id ASC`, por lo que no requiere un atributo temporal ni una fila configurable.
 7. Para las entidades `Topic`, `TagType`, `Tag` e `Item`, el SQL generado debe declarar `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`. No se permite omitir `AUTOINCREMENT`.
 8. La importación debe insertar explícitamente los IDs originales de esas cuatro entidades y no reiniciar manualmente `sqlite_sequence`. `AUTOINCREMENT` permitirá que las inserciones posteriores generen IDs superiores al máximo histórico registrado por SQLite para cada tabla.
@@ -834,10 +839,24 @@ En operaciones normales de creación, Room solicitará la generación automátic
 La prioridad de tipos y etiquetas se conserva en sus respectivas columnas de orden. Para cada tema:
 
 - La lista ordenada de `TagType.priorityOrder` define la prioridad de dimensiones.
-- Dentro de cada tipo, `Tag.sortOrder` define el ranking de etiquetas.
+- Dentro de cada tipo, `Tag.priorityOrder` define el ranking de etiquetas.
 - El criterio funcional «Fecha de creación» se añade siempre como último criterio implícito y se implementa técnicamente mediante `Item.id ASC`.
 
-Al insertar un tipo, se asigna una prioridad que lo sitúe después de los tipos existentes y antes de la fecha fija. Al borrar un tipo se deben compactar o recalcular las posiciones sin alterar el orden relativo de los restantes.
+### 7.1. Asignación de prioridades
+
+- Las prioridades son enteros únicos dentro de su ámbito: tipos de un tema y etiquetas de un tipo. Los valores menores tienen mayor prioridad.
+- Al crear o reordenar una colección, las prioridades nuevas o reasignadas se generan sin reservar huecos deliberadamente. Al añadir al final se utiliza la prioridad máxima existente más uno (o uno si no hay registros).
+- La eliminación de un tipo o etiqueta puede dejar huecos en las prioridades restantes; no es obligatorio compactarlas si su orden relativo se conserva.
+- Al guardar una reordenación explícita, se asignan prioridades consecutivas desde uno en cada colección reordenada.
+
+### 7.2. Materialización del orden de elementos
+
+- `Item.position` se persiste como entero `Long` positivo y su unicidad dentro de cada tema se garantiza en la capa de aplicación. No es una preferencia independiente ni editable por el usuario.
+- Al crear un elemento o cambiar o retirar sus asignaciones, se calcula el orden lexicográfico del tema y se actualizan las posiciones necesarias. Se permite recalcular todas las posiciones del tema, asignando valores consecutivos desde uno; no se reservan huecos para futuras inserciones.
+- Al eliminar un elemento no es necesario modificar las posiciones restantes; los huecos resultantes son válidos.
+- Al eliminar etiquetas o tipos, o guardar una modificación de prioridades, se recalcula el orden del tema afectado y se actualizan las posiciones necesarias. Crear tipos o etiquetas sin asignaciones, o cambiar sus nombres o colores, no requiere actualizar posiciones si el orden relativo de los elementos no cambia.
+- El cálculo y la persistencia de posiciones deben completarse dentro de la misma transacción que la operación que afecta al orden. No se debe confirmar un estado con posiciones que contradigan el orden lexicográfico.
+- Las consultas de listado usarán `WHERE topic_id = :topicId ORDER BY position ASC`, aprovechando el índice compuesto (`topic_id`, `position`). Los filtros conservan el orden relativo y no modifican las posiciones persistidas.
 
 ## 8. Relaciones y consultas principales
 
@@ -846,7 +865,7 @@ El repositorio necesitará soportar como mínimo:
 - Listar temas por orden de creación ascendente, utilizando `Topic.id ASC` como criterio técnico.
 - Listar tipos de un tema por prioridad de ordenación.
 - Listar etiquetas de un tipo por su orden.
-- Listar elementos de un tema con sus asignaciones, aplicando ordenación configurable.
+- Listar elementos de un tema con sus asignaciones, recuperando los elementos de la base de datos mediante `ORDER BY position ASC`.
 - Buscar elementos por coincidencia parcial normalizada del nombre, realizando la normalización y comparación en la capa de aplicación.
 - Filtrar por `TagType` mediante una etiqueta concreta o ausencia de asociación.
 - Combinar el texto de búsqueda y todas las condiciones de filtros mediante AND.
@@ -939,7 +958,7 @@ Responsabilidades sugeridas:
 - Asegurar que la comprobación de unicidad y la correspondiente escritura se ejecuten dentro de la misma transacción.
 - Mantener la regla de máximo una etiqueta por tipo y elemento.
 - Inicializar y actualizar prioridades de ordenación.
-- Ejecutar la ordenación lexicográfica.
+- Centralizar el cálculo de la ordenación lexicográfica y el mantenimiento transaccional de `Item.position` cuando cambien los datos que determinan el orden.
 - Construir condiciones de filtro AND.
 - Validar consistencia del grafo al importar.
 
@@ -967,6 +986,7 @@ Los repositorios actúan como frontera entre la UI/dominio y las fuentes de dato
 - `ItemTag` y `Tag` no almacenan `topicId`; la capa de aplicación obtiene el tema de la etiqueta mediante `Tag.tagTypeId` → `TagType.topicId` y comprueba, dentro de la transacción de asignación, que coincide con `Item.topicId`.
 - DAOs para consultas y operaciones.
 - Claves foráneas, índices y restricciones para proteger integridad.
+- Índice compuesto (`topic_id`, `position`) en `items` para recuperar los elementos de cada tema ya ordenados.
 - Transacciones para operaciones compuestas: crear tema junto a su configuración; crear elemento junto con asignaciones; eliminar jerarquías; importar un conjunto completo.
 - Exportación del esquema Room y migraciones versionadas.
 
@@ -1010,7 +1030,7 @@ La preferencia claro/oscuro es configuración de aplicación, no una entidad de 
 6. Validar que cada color pertenece a la paleta permitida.
 7. Insertar el tipo y todas sus etiquetas iniciales en la misma transacción.
 8. Calcular la prioridad del tipo como último tipo existente, inmediatamente antes de la fecha de creación fija.
-9. Asignar a las etiquetas su `sortOrder` siguiendo exactamente el orden en que se añadieron al formulario.
+9. Asignar a las etiquetas su `priorityOrder` siguiendo exactamente el orden en que se añadieron al formulario.
 10. Si cualquier validación o inserción falla, revertir la operación completa.
 
 ### Editar tipo y sus etiquetas
@@ -1023,7 +1043,8 @@ La preferencia claro/oscuro es configuración de aplicación, no una entidad de 
 6. Actualizar el nombre del tipo si corresponde.
 7. Insertar las etiquetas nuevas al final del orden existente; las etiquetas modificadas conservan sus IDs y asociaciones.
 8. Eliminar las etiquetas retiradas y sus asociaciones con elementos, siempre que quede al menos una etiqueta en el tipo.
-9. Persistir todas las modificaciones en la misma transacción; si falla una validación o escritura, revertir la operación completa.
+9. Si se han eliminado etiquetas y ello puede afectar al orden, recalcular y actualizar `Item.position` del tema.
+10. Persistir todas las modificaciones en la misma transacción; si falla una validación o escritura, revertir la operación completa.
 
 No existe un flujo independiente de UI para crear, editar o eliminar etiquetas: esas operaciones se realizan desde la pantalla de creación/edición del tipo. La reordenación de las etiquetas se realiza por separado desde la configuración de ordenación del tema.
 
@@ -1034,7 +1055,8 @@ No existe un flujo independiente de UI para crear, editar o eliminar etiquetas: 
 3. Iniciar una única transacción para la comprobación de unicidad y la creación.
 4. La capa de aplicación normaliza temporalmente el nombre y comprueba que no exista otro elemento con un nombre equivalente dentro del mismo tema, comparándolo con los nombres de los elementos existentes en ese tema.
 5. Si la validación es satisfactoria, insertar el elemento junto con sus asignaciones iniciales en la misma transacción.
-6. Si la validación o la inserción falla, revertir la operación completa.
+6. Calcular el orden del tema con el nuevo elemento y persistir las posiciones necesarias antes de confirmar la transacción.
+7. Si la validación, la inserción o la actualización de posiciones falla, revertir la operación completa.
 
 ### Asignar etiqueta a elemento
 
@@ -1042,18 +1064,18 @@ No existe un flujo independiente de UI para crear, editar o eliminar etiquetas: 
 2. Comprobar en la capa de aplicación que el elemento y la etiqueta pertenecen al mismo tema (`Item.topicId == TagType.topicId`).
 3. Insertar o sustituir la asociación identificada por (`itemId`, `tagTypeId`), utilizando el `tagId` seleccionado.
 4. La clave primaria compuesta de `ItemTag` garantiza que no existan dos asociaciones para el mismo elemento y tipo; la clave foránea compuesta garantiza que `tagId` pertenece al `tagTypeId` indicado.
-5. Si la comprobación o la escritura falla, revertir la transacción.
+5. Recalcular el orden del tema y actualizar las posiciones necesarias dentro de la misma transacción. La retirada de una asociación también requiere este mantenimiento.
+6. Si la comprobación o la escritura falla, revertir la transacción.
 
-### Filtrar y ordenar elementos
+### Filtrar elementos y recuperar su orden materializado
 
 1. Obtener texto de búsqueda y selecciones activas del panel.
-2. Recuperar los elementos candidatos del tema mediante el repositorio/DAO y, en la capa de aplicación, normalizar temporalmente tanto el texto de búsqueda como los nombres de los elementos para realizar la coincidencia parcial.
+2. Recuperar los elementos candidatos del tema mediante el repositorio/DAO con `ORDER BY position ASC` y, en la capa de aplicación, normalizar temporalmente tanto el texto de búsqueda como los nombres de los elementos para realizar la coincidencia parcial.
 3. Convertir `Todas` en ausencia de condición, `Sin etiqueta` en ausencia de asociación y una etiqueta concreta en igualdad por ID.
 4. Combinar el resultado de la búsqueda por nombre y las condiciones de todos los tipos mediante AND.
-5. Aplicar el orden de tipos y etiquetas configurado.
-6. Aplicar `Item.id ASC` como implementación técnica del criterio funcional «Fecha de creación ascendente».
+5. Conservar el orden relativo por `position` de los elementos resultantes, sin recalcular la ordenación lexicográfica durante la lectura.
 
-La comparación normalizada de nombres se realizará en Kotlin, en la capa de aplicación, y no mediante una consulta SQL que intente reproducir estas reglas. El resto de filtros y la ordenación pueden ejecutarse con SQL, con una consulta intermedia en memoria o de forma híbrida. Dado el volumen previsto, se recomienda priorizar consistencia y consultas verificables, y medir antes de optimizar.
+La comparación normalizada de nombres se realizará en Kotlin, en la capa de aplicación, y no mediante una consulta SQL que intente reproducir estas reglas. El resto de filtros puede ejecutarse con SQL, en memoria o de forma híbrida, manteniendo el orden por `position` recuperado de la base de datos.
 
 ## 5. Concurrencia y transacciones
 
@@ -1066,6 +1088,9 @@ Aunque el uso esperado es de un único usuario y una sola instalación, operacio
 - Modificar las asociaciones de un elemento.
 - Eliminar tema/tipo/etiqueta/elemento y sus dependencias.
 - Importar la colección completa.
+- Guardar cambios de prioridad y actualizar las posiciones de los elementos del tema.
+
+Toda operación que afecte al orden debe incluir el mantenimiento de `Item.position` en su misma transacción, según las reglas del apartado 04.7.
 
 Una operación que falle no debe dejar un estado parcialmente actualizado.
 
@@ -1076,6 +1101,7 @@ Una operación que falle no debe dejar un estado parcialmente actualizado.
 - Pruebas de creación y edición que comprueben duplicidades entre registros existentes y entre varios nombres incluidos en una misma operación.
 - Unitarias de algoritmo de búsqueda parcial normalizada.
 - Unitarias de algoritmo de ordenación, incluidos elementos sin etiqueta.
+- Pruebas de DAO/Room y repositorio que verifiquen el orden por `position`, el mantenimiento transaccional de posiciones y prioridades, los huecos permitidos tras eliminaciones y la reconstrucción durante la importación.
 - Unitarias de construcción de filtros AND.
 - Pruebas de DAO/Room para la clave primaria compuesta de `ItemTag`, la clave foránea compuesta hacia `Tag`, las cascadas y la restricción `UNIQUE(id, tag_type_id)` de `Tag`.
 - Pruebas de repositorio para comprobar que las asociaciones no conectan elementos y etiquetas de temas distintos; verificar que la comprobación se realiza dentro de la transacción.
@@ -1173,6 +1199,8 @@ Los IDs originales de `Topic`, `TagType`, `Tag` e `Item` deben exportarse y cons
 
 El criterio funcional «Fecha de creación» no requiere un campo temporal en el JSON: se reconstruye mediante el orden ascendente de los IDs de los elementos (`Item.id ASC`).
 
+`Item.position` no forma parte del formato JSON de importación ni de exportación: es un dato derivado. Durante la importación se reconstruirá en memoria para cada tema a partir de las prioridades, las asociaciones y los IDs originales, asignando valores consecutivos desde uno antes de insertar los elementos en la base de datos. La sustitución de los datos se realizará de forma transaccional.
+
 La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los datos importables. Una importación no debe modificar la preferencia visual configurada localmente en el dispositivo.
 
 ## 5. Borrador de formato JSON
@@ -1192,19 +1220,19 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
         {
           "id": 10,
           "name": "Visualización",
-          "priorityOrder": 0,
+          "priorityOrder": 1,
           "tags": [
             {
               "id": 100,
               "name": "Vista",
               "colorKey": "GREEN",
-              "sortOrder": 0
+              "priorityOrder": 1
             },
             {
               "id": 101,
               "name": "No Vista",
               "colorKey": "RED",
-              "sortOrder": 1
+              "priorityOrder": 2
             }
           ]
         }
@@ -1228,10 +1256,10 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 - `exportedAt`: instante en que se generó el archivo.
 - `topics`: colección completa de temas.
 - `tagTypes`: tipos de cada tema en su orden de prioridad.
-- `priorityOrder`: posición entre tipos; la fecha de creación no aparece como tipo y se añade al final automáticamente.
+- `priorityOrder` de `tagTypes`: posición entre tipos; la fecha de creación no aparece como tipo y se añade al final automáticamente.
 - `tags`: array no vacío de etiquetas de un tipo; todo tipo incluido en el archivo debe contener al menos una etiqueta.
 - `colorKey`: referencia a un color estable de la paleta, no un color arbitrario.
-- `sortOrder`: posición de la etiqueta dentro de su tipo.
+- `priorityOrder` de `tags`: posición de la etiqueta dentro de su tipo.
 - `items`: elementos del tema.
 - Los campos `id` de `topics`, `tagTypes`, `tags` e `items` contienen los IDs `Long` originales como números enteros JSON.
 - `tagIds`: IDs numéricos de las etiquetas asignadas al elemento; se omiten tipos sin selección. Cada referencia se resuelve dentro del mismo tema.
@@ -1249,7 +1277,7 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 - Un elemento no puede tener dos etiquetas del mismo tipo.
 - La capa de aplicación debe comprobar la unicidad de todos los nombres del archivo, aplicando las reglas de normalización y el ámbito de unicidad correspondiente a cada entidad.
 - `colorKey` debe pertenecer a la paleta admitida.
-- Los valores de orden deben ser válidos y no ambiguos.
+- Los valores de prioridad deben ser enteros positivos y únicos dentro de su ámbito; se admiten huecos.
 - El campo `exportedAt`, si está presente en el formato, debe poder parsearse. No existe una fecha de creación por elemento.
 
 ## 6. Compatibilidad futura
@@ -1490,6 +1518,18 @@ El usuario puede cambiar mediante arrastrar y soltar el orden de prioridad de lo
 
 Cuando dos elementos empatan en todos los criterios de etiquetas, el elemento con menor `Item.id` aparece primero. Las nuevas inserciones reciben IDs superiores a los IDs asignados previamente en la tabla de elementos dentro de esa base de datos.
 
+### AC-SORT-10 — Orden materializado
+
+Los elementos se recuperan de Room mediante `ORDER BY position ASC`. Su orden coincide con el algoritmo lexicográfico completo, incluido el desempate por ID, con y sin filtros. Las posiciones son únicas dentro del tema.
+
+### AC-SORT-11 — Mantenimiento de posiciones y prioridades
+
+Al crear un elemento, cambiar o retirar una asignación, eliminar una etiqueta o tipo, o modificar las prioridades, el orden materializado refleja el estado final de la operación. Las modificaciones necesarias se confirman en la misma transacción. No se reservan huecos deliberadamente en posiciones ni prioridades; las eliminaciones pueden dejar huecos válidos sin alterar el orden relativo restante.
+
+### AC-SORT-12 — Reconstrucción durante la importación
+
+Una importación válida reconstruye las posiciones de cada tema antes de confirmar la transacción, sin requerir `position` en el JSON exportado. El listado recuperado conserva el orden definido por las prioridades, las asignaciones y los IDs originales.
+
 ## 6. Ajustes
 
 ### AC-SET-01 — Tema predeterminado
@@ -1591,7 +1631,6 @@ Este documento evita que el agente implementador invente detalles. Los requisito
 | T-11 | Distribución | Se ha explicado APK como opción conocida, pero no se ha decidido canal de distribución, firma ni actualización. | Release. |
 | T-12 | Rendimiento | No se ha fijado umbral (p. ej. tiempo máximo de búsqueda/ordenación). El volumen esperado es moderado. | Criterios de calidad. |
 | T-14 | Seguridad local | No se decidió cifrado de base de datos ni protección adicional; no asumir que existe. | Datos almacenados en el dispositivo. |
-| T-16 | Persistencia de la configuración de ordenación | Decidir si se mantiene el enfoque actual, que almacena `priorityOrder` en `TagType` y `sortOrder` en `Tag`, o se sustituye por una tabla independiente asociada a cada tema que almacene conjuntamente la configuración de ordenación (por ejemplo, mediante JSON u otro formato). La decisión queda abierta; no cambiar el enfoque actual ni implementar la tabla independiente hasta que el Product Owner cierre esta cuestión. | Modelo de datos, consultas, operaciones de reordenación, transacciones e importación/exportación. |
 | T-17 | Creación de pipeline CI/CD | Pendiente de definir. No se ha decidido todavía la herramienta, el alcance ni las comprobaciones y automatizaciones que incluirá. | Automatización del build, pruebas y controles de calidad del proyecto. |
 
 ## C. Cómo gestionar estos pendientes
