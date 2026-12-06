@@ -179,7 +179,7 @@ La gestión CRUD de las etiquetas está integrada en la pantalla de creación y 
 - **NFR-TEST-01 — Cobertura de pruebas:** el proyecto deberá alcanzar una cobertura mínima del 60 % de líneas de código de producción, medida globalmente sobre el proyecto. El código de pruebas no forma parte del código de producción medido.
 - **NFR-SCALE-01:** el volumen orientativo esperado es de unos 200 elementos totales, 5 temas, 4 tipos por tema y 3 etiquetas por tipo.
 
-No se ha acordado aún un objetivo numérico de rendimiento ni una versión mínima de Android. Consultar el documento 08.
+No se ha acordado aún un objetivo numérico de rendimiento. Consultar el documento 08.
 
 ## 7. Decisiones de producto expresamente pospuestas
 
@@ -1111,9 +1111,19 @@ Una operación que falle no debe dejar un estado parcialmente actualizado.
 
 La cobertura mínima exigida es del 60 % de líneas de código de producción, medida globalmente sobre el proyecto. El porcentaje se refiere a cobertura de líneas, no a cobertura de ramas o instrucciones.
 
-## 7. Decisiones técnicas aún no cerradas
+## 7. Versiones técnicas acordadas
 
-Consultar `08_DECISIONES_PENDIENTES.md`. Entre otras: minSdk/targetSdk, versiones de Kotlin/Compose/Room, Navigation, inyección de dependencias, DataStore, política de Android Auto Backup y distribución del APK.
+- Android: `minSdk = 26` (Android 8.0), `targetSdk = 37` (Android 17) y `compileSdk = 37`.
+- Kotlin: `2.4.21`. El plugin del compilador de Compose usará la misma versión.
+- Jetpack Compose: BOM estable `2026.12.00`.
+- Room 3: `3.0.3`, con KSP para la generación de código.
+- Gradle: `9.6.1`; Android Gradle Plugin (AGP): `9.3.1`; KSP: `2.3.12`; JDK para la compilación: `17`.
+
+La compatibilidad conjunta de estas versiones y de las herramientas de compilación deberá comprobarse mediante una compilación, la generación de código de Room y una prueba básica de base de datos.
+
+## 7.1. Decisiones técnicas aún no cerradas
+
+Consultar `08_DECISIONES_PENDIENTES.md`. Entre otras: Navigation, inyección de dependencias, DataStore, política de Android Auto Backup y distribución del APK.
 
 ## 8. Referencias oficiales
 
@@ -1621,8 +1631,6 @@ Este documento evita que el agente implementador invente detalles. Los requisito
 
 | ID | Asunto | Propuesta que se puede evaluar | Impacto |
 |---|---|---|---|
-| T-01 | `minSdk` y `targetSdk` | Elegir versiones compatibles con la base de dispositivos objetivo y requisitos vigentes de publicación/instalación. | Compatibilidad y dependencias. |
-| T-02 | Versiones Kotlin, Compose, Room y Gradle | Fijar versiones compatibles al crear el proyecto. | Build reproducible. |
 | T-03 | Navegación | Usar Navigation Compose (o solución actual equivalente) para las pantallas. No seleccionado todavía. | Estructura UI. |
 | T-04 | Preferencias de tema | Jetpack DataStore Preferences es una opción adecuada para almacenar `DARK`/`LIGHT`; aceptada como propuesta, no como decisión explícita. | Persistencia de preferencia. |
 | T-05 | Inyección de dependencias | Decidir entre construcción manual sencilla y framework DI. | Wiring de dependencias. |
