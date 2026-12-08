@@ -176,10 +176,11 @@ La gestión CRUD de las etiquetas está integrada en la pantalla de creación y 
 - **NFR-TECH-01:** lenguaje Kotlin y toolkit de interfaz Jetpack Compose.
 - **NFR-TECH-02:** arquitectura MVVM con Repository.
 - **NFR-TECH-03:** el formato de intercambio de datos será JSON.
+- **NFR-TECH-04 — Claridad y rendimiento:** las implementaciones priorizarán la claridad y legibilidad del código. En segundo lugar, se cuidará el rendimiento, especialmente en operaciones críticas o repetitivas. Las optimizaciones que compliquen significativamente el código deberán responder a una necesidad identificada y, cuando proceda, apoyarse en mediciones.
 - **NFR-TEST-01 — Cobertura de pruebas:** el proyecto deberá alcanzar una cobertura mínima del 60 % de líneas de código de producción, medida globalmente sobre el proyecto. El código de pruebas no forma parte del código de producción medido.
 - **NFR-SCALE-01:** el volumen orientativo esperado es de unos 200 elementos totales, 5 temas, 4 tipos por tema y 3 etiquetas por tipo.
 
-No se ha acordado aún un objetivo numérico de rendimiento. Consultar el documento 08.
+No se establece un objetivo numérico de rendimiento para el MVP.
 
 ## 7. Decisiones de producto expresamente pospuestas
 
@@ -382,8 +383,11 @@ Los filtros no se guardan como vistas persistentes en el MVP.
 
 - Las etiquetas solo pueden usar colores de una paleta predefinida.
 - La paleta debe ser legible sobre el fondo oscuro predeterminado y también sobre el fondo claro opcional.
-- Los colores deben tener identificadores estables para que la exportación/importación no dependa de valores ambiguos.
-- La lista definitiva de colores y sus identificadores aún no está aprobada.
+- Cada etiqueta debe tener asociado exactamente un color de la paleta.
+- La paleta inicial provisional está formada por los identificadores `YELLOW`, `RED`, `BLUE`, `GREEN`, `PURPLE`, `ORANGE`, `BROWN` y `PINK`. Esta lista está pendiente de revisión y puede cambiar.
+- Cada identificador tendrá asociados en la implementación dos valores hexadecimales: uno para el tema claro y otro para el tema oscuro. Los valores exactos están pendientes de decisión y deberán permitir una buena visibilidad y distinción de los colores en cada tema.
+- La selección de color de cada etiqueta se almacenará mediante un identificador de texto estable, por ejemplo `GREEN`, no mediante un valor hexadecimal.
+- El mismo identificador se incluirá en la exportación y se validará contra la paleta admitida durante la importación.
 
 ## 9. Ajustes y persistencia
 
@@ -667,7 +671,7 @@ Atributos lógicos:
 - `tagTypeId: Long`.
 - El tema al que pertenece se obtiene a través de `TagType.topicId`; no se almacena un `topicId` redundante en `Tag`.
 - `name`.
-- `colorKey`: identificador estable de un color predefinido.
+- `color`: identificador de texto estable y obligatorio que referencia un color de la paleta definida en la implementación. No almacena los valores hexadecimales ni la definición visual del color.
 - `priorityOrder`: posición relativa dentro de las etiquetas de su tipo.
 
 Reglas:
@@ -732,7 +736,7 @@ erDiagram
         id Long PK
         tagTypeId Long FK
         name string
-        colorKey string
+        color string
         priorityOrder integer
     }
     ITEM {
@@ -896,6 +900,8 @@ Room debe mantener el esquema versionado y las migraciones explícitas. No se de
 | Plataforma | Android (móviles) |
 | Lenguaje | Kotlin |
 | UI | Jetpack Compose |
+| Navegación entre pantallas | Jetpack Navigation 3 |
+| Preferencias locales | Jetpack DataStore Preferences |
 | Persistencia estructurada | Room sobre SQLite |
 | Patrón de presentación | MVVM |
 | Acceso a datos | Repository |
@@ -916,7 +922,7 @@ flowchart TD
     REPO[Repositories]
     DAO[Room DAOs]
     DB[(Room Database / SQLite)]
-    PREF[Preferencias locales - tecnología pendiente]
+    PREF[Preferencias locales - DataStore Preferences]
     FILE[Adaptador SAF / JSON]
 
     UI -->|acciones del usuario| VM
@@ -936,9 +942,13 @@ La dirección de dependencias debe mantenerse: Composables no acceden directamen
 
 Se utilizará inyección de dependencias manual. Un contenedor de aplicación construirá y compartirá las dependencias de larga duración, como la base de datos Room y los repositorios. Las clases recibirán sus dependencias preferentemente por constructor, lo que permitirá sustituirlas por implementaciones de prueba.
 
-Los ViewModels se crearán mediante factories y se vincularán al ciclo de vida de la pantalla o de navegación correspondiente; no se mantendrán como objetos globales en el contenedor. Su integración concreta con la navegación queda pendiente de la decisión sobre navegación.
+Los ViewModels se crearán mediante factories y se vincularán al ciclo de vida de la pantalla o de navegación correspondiente; no se mantendrán como objetos globales en el contenedor. Se integrarán con Navigation 3 y con el ciclo de vida de la entrada de navegación correspondiente.
 
 Si la aplicación crece y la gestión manual de dependencias o de sus ciclos de vida se vuelve difícil de mantener, se podrá reconsiderar el uso de Hilt. Su adopción no está decidida.
+
+### Navegación
+
+La navegación entre pantallas se implementará con Jetpack Navigation 3. La pila de navegación y el ciclo de vida de los ViewModels deberán respetar el comportamiento de búsqueda y filtros acordado: conservar los criterios al visitar el detalle de un elemento y volver a la lista del tema, y descartarlos al salir de dicho contexto.
 
 ## 3. Responsabilidades
 
@@ -1002,7 +1012,7 @@ La base de datos local de Pinax no tendrá una capa adicional de cifrado. No se 
 
 ### Preferencias visuales
 
-La preferencia claro/oscuro es configuración de aplicación, no una entidad de dominio. **Jetpack DataStore Preferences es una propuesta técnica**, adecuada para almacenar una preferencia simple y persistente. El Product Owner ha aprobado la necesidad de persistir la selección, pero no ha seleccionado expresamente DataStore.
+La preferencia claro/oscuro es configuración de aplicación, no una entidad de dominio. Se persistirá mediante Jetpack DataStore Preferences, a través de un repositorio de preferencias. La UI observará el valor a través de un ViewModel. El valor predeterminado será DARK.
 
 ### Importación/exportación
 
@@ -1139,7 +1149,7 @@ Los APK de distribución se firmarán con una clave de release propia. La clave 
 
 ## 7.1. Decisiones técnicas aún no cerradas
 
-Consultar `08_DECISIONES_PENDIENTES.md`. Entre otras: Navigation y DataStore.
+Consultar `08_DECISIONES_PENDIENTES.md` para las decisiones aún no cerradas. Las versiones concretas de Navigation 3 y DataStore Preferences deberán seleccionarse y verificarse con el conjunto de dependencias acordado.
 
 ## 8. Referencias oficiales
 
@@ -1148,7 +1158,7 @@ Las tecnologías elegidas tienen documentación oficial mantenida por Android:
 - [Jetpack Compose](https://developer.android.com/compose) — toolkit moderno recomendado para interfaces nativas Android.
 - [Room](https://developer.android.com/training/data-storage/room) — abstracción sobre SQLite, con validación de consultas en compilación y soporte para migraciones.
 - [Recomendaciones de arquitectura Android](https://developer.android.com/topic/architecture/recommendations) — UI/data layers, Repository, ViewModel, Flows y flujo unidireccional.
-- [DataStore](https://developer.android.com/topic/libraries/architecture/datastore) — alternativa propuesta para preferencias simples.
+- [DataStore](https://developer.android.com/topic/libraries/architecture/datastore) — persistencia de preferencias simples.
 
 
 <!-- Fin del documento 05_ARQUITECTURA_TECNICA.md -->
@@ -1200,6 +1210,12 @@ Flujo:
 
 ## 3. Reglas de sustitución
 
+- Una exportación correcta debe incluir toda la información necesaria para una importación correcta según la versión del formato.
+- Para la versión del formato que se defina, todos sus campos serán obligatorios; no se establecerán campos opcionales.
+- Se rechazará el archivo si contiene campos desconocidos o referencias inválidas. Se informará del error y no se modificarán los datos existentes.
+- Los arrays vacíos serán válidos cuando representen un estado permitido por las reglas de negocio. Por ejemplo, un tema puede no tener elementos. Un tipo de etiqueta existente debe conservar al menos una etiqueta.
+- La validez de `null` se definirá para cada campo durante la revisión del esquema. Un campo obligatorio no puede omitirse, aunque el esquema pueda admitir `null` como valor para algún campo concreto.
+
 - La importación no fusiona datos automáticamente.
 - Si existe contenido, se reemplaza por completo después de la confirmación.
 - Si el usuario cancela la confirmación, no se modifica nada.
@@ -1216,7 +1232,7 @@ El archivo debe permitir reconstruir toda la información funcional:
 
 - Temas y sus IDs/nombres.
 - Tipos de etiquetas y sus IDs/nombres/prioridades.
-- Etiquetas y sus IDs/nombres/colores/orden dentro del tipo.
+- Etiquetas y sus IDs, nombres, identificadores de color y prioridades dentro del tipo.
 - Elementos y sus IDs/nombres.
 - Asociaciones entre elementos y etiquetas, representadas mediante referencias a los IDs de las etiquetas asignadas. `ItemTag` no incluye un ID propio en el formato actual.
 - La prioridad de ordenación de tipos y etiquetas.
@@ -1231,7 +1247,7 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 
 ## 5. Borrador de formato JSON
 
-**Estado: BORRADOR TÉCNICO, NO CONTRATO APROBADO.** La elección de JSON está acordada. El tipo de ID en la base de datos (`Long`) y la conservación de los IDs originales de `Topic`, `TagType`, `Tag` e `Item` están aprobados; los IDs se representan como números enteros JSON en este borrador. `ItemTag` no tiene ID propio en la decisión actual. El identificador del formato JSON queda establecido como `pinax-backup`. Este identificador se mantendrá estable entre versiones del esquema. Todavía no se han aprobado la versión inicial ni todos los nombres exactos de propiedades. No existe un campo `creationDate`; el criterio funcional de antigüedad se basa en `Item.id ASC`. La preferencia visual queda expresamente excluida. El siguiente ejemplo muestra una estructura posible para revisión; el implementador no debe fijar los detalles aún pendientes como contrato definitivo sin aprobación.
+**Estado: BORRADOR TÉCNICO, NO CONTRATO APROBADO.** La elección de JSON está acordada. El tipo de ID en la base de datos (`Long`) y la conservación de los IDs originales de `Topic`, `TagType`, `Tag` e `Item` están aprobados; los IDs se representan como números enteros JSON en este borrador. `ItemTag` no tiene ID propio en la decisión actual. El identificador del formato JSON queda establecido como `pinax-backup`. Este identificador se mantendrá estable entre versiones del esquema. La propiedad JSON `color` está acordada para el identificador de color; todavía no se han aprobado la versión inicial ni todos los demás nombres exactos de propiedades. No existe un campo `creationDate`; el criterio funcional de antigüedad se basa en `Item.id ASC`. La preferencia visual queda expresamente excluida. El siguiente ejemplo muestra una estructura posible para revisión; el implementador no debe fijar los detalles aún pendientes como contrato definitivo sin aprobación.
 
 ```json
 {
@@ -1251,13 +1267,13 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
             {
               "id": 100,
               "name": "Vista",
-              "colorKey": "GREEN",
+              "color": "GREEN",
               "priorityOrder": 1
             },
             {
               "id": 101,
               "name": "No Vista",
-              "colorKey": "RED",
+              "color": "RED",
               "priorityOrder": 2
             }
           ]
@@ -1281,11 +1297,11 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 - `schemaVersion`: versión entera del esquema; cambios incompatibles requieren migración/versionado.
 - `exportedAt`: instante en que se generó el archivo.
 - `topics`: colección completa de temas.
-- `tagTypes`: tipos de cada tema en su orden de prioridad.
+- `tagTypes`: colección de tipos del tema. El orden físico del array no determina la prioridad.
 - `priorityOrder` de `tagTypes`: posición entre tipos; la fecha de creación no aparece como tipo y se añade al final automáticamente.
 - `tags`: array no vacío de etiquetas de un tipo; todo tipo incluido en el archivo debe contener al menos una etiqueta.
-- `colorKey`: referencia a un color estable de la paleta, no un color arbitrario.
-- `priorityOrder` de `tags`: posición de la etiqueta dentro de su tipo.
+- `color`: identificador de texto obligatorio de un color de la paleta admitida; por ejemplo, `GREEN`. No contiene un valor hexadecimal ni la definición visual del color.
+- `priorityOrder` de `tags`: posición de la etiqueta dentro de su tipo. El orden físico del array `tags` no determina la prioridad; para tipos y etiquetas, `priorityOrder` determina el orden relativo.
 - `items`: elementos del tema.
 - Los campos `id` de `topics`, `tagTypes`, `tags` e `items` contienen los IDs `Long` originales como números enteros JSON.
 - `tagIds`: IDs numéricos de las etiquetas asignadas al elemento; se omiten tipos sin selección. Cada referencia se resuelve dentro del mismo tema.
@@ -1296,15 +1312,26 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 
 - El identificador de formato debe ser reconocido.
 - La versión debe estar soportada por la aplicación.
-- IDs únicos en su ámbito y referencias existentes.
+- Los IDs de `Topic`, `TagType`, `Tag` e `Item` deben ser únicos para cada entidad en todo el archivo. Las referencias deben existir y respetar las relaciones y ámbitos del modelo.
+- Las asociaciones `ItemTag` se reconstruirán con la clave compuesta (`itemId`, `tagTypeId`), que no puede repetirse.
 - Cada etiqueta debe pertenecer a un tipo del mismo tema.
 - Cada tipo de etiqueta debe contener al menos una etiqueta; se rechaza un tipo cuyo array `tags` esté vacío o ausente.
 - Cada elemento y sus etiquetas asociadas deben pertenecer al mismo tema.
 - Un elemento no puede tener dos etiquetas del mismo tipo.
 - La capa de aplicación debe comprobar la unicidad de todos los nombres del archivo, aplicando las reglas de normalización y el ámbito de unicidad correspondiente a cada entidad.
-- `colorKey` debe pertenecer a la paleta admitida.
-- Los valores de prioridad deben ser enteros positivos y únicos dentro de su ámbito; se admiten huecos.
-- El campo `exportedAt`, si está presente en el formato, debe poder parsearse. No existe una fecha de creación por elemento.
+- `color` debe contener un identificador de la paleta admitida.
+- Los valores de prioridad deben ser enteros positivos y únicos dentro de su ámbito; se admiten huecos en el archivo, que se compactarán durante la importación conservando el orden relativo.
+- El esquema definitivo deberá establecer el tipo y la validación de `exportedAt`, de acuerdo con la regla de campos obligatorios. No existe una fecha de creación por elemento.
+
+### Validación y reconstrucción durante la importación
+
+Un componente dedicado leerá y validará el JSON y transformará su contenido para preparar la reconstrucción. La capa de datos ejecutará las inserciones y la sustitución en una transacción.
+
+Para cada tema, los tipos se procesarán en orden ascendente de `priorityOrder`. Para cada tipo, sus etiquetas se procesarán también en orden ascendente de `priorityOrder`.
+
+La importación conservará el orden relativo de prioridad, pero reconstruirá prioridades consecutivas desde uno dentro de cada ámbito. Por ejemplo, las prioridades exportadas 1 y 3 se importarán como 1 y 2. El orden físico de los arrays no influirá en el resultado.
+
+Se conservarán los IDs originales acordados. Las asociaciones se reconstruirán una vez disponibles las entidades a las que hacen referencia. `Item.position` se recalculará conforme a las reglas ya establecidas. Si la validación o la escritura falla, se conservará íntegro el estado anterior.
 
 ## 6. Compatibilidad futura
 
@@ -1640,18 +1667,15 @@ Este documento evita que el agente implementador invente detalles. Los requisito
 
 | ID | Asunto | Estado actual / opciones | Impacto |
 |---|---|---|---|
-| P-04 | Paleta de colores | Se acordó paleta fija compatible con tema claro y oscuro; no se han seleccionado los colores ni sus identificadores. | UI, almacenamiento, JSON. |
+| P-04 | Paleta de colores | Revisar la lista provisional `YELLOW`, `RED`, `BLUE`, `GREEN`, `PURPLE`, `ORANGE`, `BROWN` y `PINK`, que puede cambiar. Decidir los valores hexadecimales exactos de cada color para los temas claro y oscuro. | UI, almacenamiento, JSON. |
 | P-11 | Mensajes exactos | No se han redactado textos de error, advertencias o confirmación. | UX/copy. |
+| T-17 | Creación de pipeline CI/CD | Pendiente de definir. No se ha decidido todavía la herramienta, el alcance ni las comprobaciones y automatizaciones que incluirá. | Automatización del build, pruebas y controles de calidad del proyecto. |
 
 ## B. Decisiones técnicas pendientes
 
 | ID | Asunto | Propuesta que se puede evaluar | Impacto |
 |---|---|---|---|
-| T-03 | Navegación | Usar Navigation Compose (o solución actual equivalente) para las pantallas. No seleccionado todavía. | Estructura UI. |
-| T-04 | Preferencias de tema | Jetpack DataStore Preferences es una opción adecuada para almacenar `DARK`/`LIGHT`; aceptada como propuesta, no como decisión explícita. | Persistencia de preferencia. |
-| T-08 | Formato definitivo JSON | Versión inicial, nombres exactos de todas las propiedades y detalles del esquema. El identificador del formato (`pinax-backup`) está decidido. El tipo de ID (`Long`), la conservación de IDs originales y la ausencia de fecha de creación por elemento están decididos. La exclusión de la preferencia visual está confirmada. El ejemplo de `06_IMPORTACION_EXPORTACION.md` es solo borrador. | Import/export interoperable. |
-| T-12 | Rendimiento | No se ha fijado umbral (p. ej. tiempo máximo de búsqueda/ordenación). El volumen esperado es moderado. | Criterios de calidad. |
-| T-17 | Creación de pipeline CI/CD | Pendiente de definir. No se ha decidido todavía la herramienta, el alcance ni las comprobaciones y automatizaciones que incluirá. | Automatización del build, pruebas y controles de calidad del proyecto. |
+| T-08 | Revisión del formato JSON de importación/exportación | Revisar y cerrar la versión inicial, los nombres y tipos restantes, la admisión de valores nulos y los demás detalles del esquema, respetando las decisiones ya acordadas. | Importación y exportación interoperables. |
 
 ## C. Cómo gestionar estos pendientes
 
