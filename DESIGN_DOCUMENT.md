@@ -148,8 +148,8 @@ La gestión CRUD de las etiquetas está integrada en la pantalla de creación y 
 
 ### Ajustes generales
 
-- **FR-SET-01 — Pantalla de ajustes:** la pantalla inicial de colecciones tendrá un acceso a los ajustes generales.
-- **FR-SET-02 — Secciones:** la pantalla de ajustes tendrá tres apartados: tema visual, importar datos y exportar datos.
+- **FR-SET-01 — Acceso a ajustes:** la pantalla inicial de colecciones tendrá un icono de ajustes que abrirá un menú desplegable en esa misma pantalla. No habrá una pantalla de ajustes independiente.
+- **FR-SET-02 — Opciones:** el menú desplegable permitirá cambiar entre tema claro y oscuro, importar datos y exportar datos.
 - **FR-SET-03 — Tema visual:** el modo oscuro será el modo predeterminado. El usuario podrá seleccionar modo oscuro o claro.
 - **FR-SET-04 — Persistencia de preferencia:** la preferencia visual se conservará al reiniciar la aplicación.
 
@@ -396,7 +396,7 @@ Los filtros no se guardan como vistas persistentes en el MVP.
 - La preferencia visual inicial es oscuro.
 - El usuario puede seleccionar oscuro o claro.
 - La selección debe persistir entre ejecuciones.
-- La pantalla de ajustes accesible desde la pantalla inicial de colecciones tiene exactamente tres apartados funcionales: tema visual, importar datos y exportar datos.
+- El icono de ajustes de la lista de colecciones abre un menú desplegable con las opciones de tema visual, importar datos y exportar datos; no existe una pantalla de ajustes independiente.
 - La preferencia visual queda excluida del archivo de exportación e importación; importar datos no modifica el tema visual configurado localmente.
 
 
@@ -430,7 +430,7 @@ flowchart TD
     B -->|Volver / cancelar| A
     A -->|Abrir colección| C[Lista de elementos de la colección]
     C -->|Volver| A
-    A -->|Ajustes| S[Ajustes generales]
+    A -->|Icono de ajustes| S[Menú desplegable de ajustes]
     C -->|Crear elemento| D[Crear elemento]
     C -->|Pulsar elemento| E[Detalle del elemento]
     C -->|Gestionar tipos y etiquetas| F["Gestión de tipos de etiquetas (etiquetas integradas)"]
@@ -443,7 +443,7 @@ flowchart TD
     G -->|Guardar / volver| C
     S -->|Importar| I[Selector de archivo Android]
     S -->|Exportar| X[Selector de destino Android]
-    S -->|Volver| A
+    S -->|Cerrar menú o cambiar tema| A
 ```
 
 La acción para acceder a la configuración de ordenación está ubicada en la pantalla del listado de elementos de la colección.
@@ -455,7 +455,7 @@ La acción para acceder a la configuración de ordenación está ubicada en la p
 - Lista de todas las colecciones.
 - Nombre de cada colección.
 - Acciones para crear, editar el nombre y eliminar colecciones.
-- Acceso a los ajustes generales.
+- Icono que abre el menú desplegable de ajustes en la misma pantalla.
 
 ### Comportamiento
 
@@ -592,11 +592,11 @@ El orden de inserción permanece siempre como último criterio implícito y no s
 
 La interacción para modificar las prioridades de los tipos y el orden de las etiquetas dentro de cada tipo será mediante arrastrar y soltar. Al guardar, la nueva prioridad se aplica al listado de la colección, con o sin filtros.
 
-## 9. Pantalla 7 — Ajustes generales
+## 9. Menú desplegable de ajustes
 
-Se accede desde la primera pantalla (lista de colecciones), no desde la pantalla de una colección.
+El icono de ajustes de la lista de colecciones abre un desplegable en esa misma pantalla. No existe una pantalla de ajustes independiente.
 
-Tiene tres apartados:
+El menú ofrece estas funciones:
 
 1. **Tema visual:** selector entre oscuro y claro. Oscuro predeterminado. La selección persiste localmente.
 2. **Importar datos:** inicia el selector de documentos Android para elegir un JSON; valida y, si hay datos actuales, solicita confirmación de sustitución.
@@ -1184,7 +1184,7 @@ Se recomienda utilizar el **Storage Access Framework (SAF)** de Android. No es n
 
 Flujo:
 
-1. En Ajustes, el usuario pulsa «Importar datos».
+1. En el menú desplegable de ajustes de la lista de colecciones, el usuario pulsa «Importar datos».
 2. La app abre el selector del sistema para seleccionar un documento JSON, preferentemente mediante `ACTION_OPEN_DOCUMENT`.
 3. El usuario elige el archivo en Descargas u otra ubicación/proveedor disponible.
 4. La app lee el contenido desde el URI concedido.
@@ -1200,7 +1200,7 @@ Si la aplicación está vacía, la importación no necesita advertencia de pérd
 
 Flujo:
 
-1. En Ajustes, el usuario pulsa «Exportar datos».
+1. En el menú desplegable de ajustes de la lista de colecciones, el usuario pulsa «Exportar datos».
 2. La app construye una instantánea completa de los datos.
 3. Serializa la instantánea a JSON.
 4. Abre el selector del sistema para crear un documento, mediante `ACTION_CREATE_DOCUMENT`.
@@ -1597,7 +1597,11 @@ En una instalación nueva, la interfaz se inicia en modo oscuro.
 
 ### AC-SET-02 — Cambio de tema
 
-El usuario puede cambiar a modo claro y volver a modo oscuro desde Ajustes. La selección se mantiene al reiniciar.
+El usuario puede cambiar a modo claro y volver a modo oscuro desde el menú desplegable de ajustes. La selección se mantiene al reiniciar.
+
+### AC-SET-04 — Menú de ajustes
+
+Al pulsar el icono de ajustes de la lista de colecciones se abre un menú desplegable en esa pantalla con opciones para cambiar el tema, importar y exportar. No se navega a una pantalla de ajustes independiente.
 
 ### AC-SET-03 — Localización
 
