@@ -6,7 +6,7 @@
 **Fecha:** 25 de noviembre de 2026  
 **Estado:** contrato funcional acordado para el MVP; detalles listados como pendientes.
 
-Este archivo reúne la documentación especializada en un único documento para que pueda entregarse directamente a un agente implementador. La versión modular y los diagramas Mermaid editables se incluyen en el mismo paquete ZIP.
+Este archivo reúne la documentación especializada en un único documento para que pueda entregarse directamente a un agente implementador.
 
 **Regla de interpretación:** solo las decisiones marcadas como confirmadas constituyen requisitos aprobados. Las propuestas técnicas y decisiones pendientes se identifican como tales. No inventar reglas para resolver pendientes. Ante contradicciones, consultar al Product Owner.
 
@@ -75,6 +75,8 @@ Existe un único actor funcional: **Usuario**. No hay roles, permisos ni cuentas
 
 ### Validación común de nombres
 
+Se admiten tildes, ñ y signos como paréntesis. No se admiten emojis ni pictogramas similares.
+
 - **FR-NAM-01 — Longitud máxima:** los nombres de colecciones, tipos de etiquetas, etiquetas y elementos tendrán una longitud máxima de 50 caracteres. El límite se comprobará después de eliminar los espacios en blanco iniciales y finales; los espacios internos cuentan como caracteres.
 - **FR-NAM-02 — Nombre obligatorio:** no se permiten nombres vacíos ni nombres compuestos exclusivamente por espacios en blanco. La validación se realiza después de eliminar los espacios en blanco iniciales y finales.
 
@@ -128,7 +130,7 @@ La gestión CRUD de las etiquetas está integrada en la pantalla de creación y 
 - **FR-FIL-05 — Filtros AND:** todas las condiciones activas se combinarán mediante AND. La búsqueda por nombre, cuando no esté vacía, también se combinará mediante AND.
 - **FR-FIL-06 — Aplicar:** el usuario podrá aplicar las condiciones del panel de filtros mediante una acción explícita de búsqueda/aplicación.
 - **FR-FIL-07 — No guardar filtros:** las configuraciones de filtro no se guardarán como vistas persistentes. No debe existir una función de guardar/recuperar búsquedas en el MVP.
-- **FR-FIL-08 — Conservación temporal de búsqueda y filtros:** el texto de búsqueda y los filtros aplicados se conservarán mientras el usuario permanezca en el contexto de la lista de elementos de una colección. Al regresar desde el detalle de un elemento, se conservarán los criterios, pero se volverán a aplicar sobre los datos actuales. El resultado y su ordenación deberán reflejar cualquier modificación realizada durante la consulta del elemento. Al volver desde la lista de elementos a la lista de colecciones, se descartará el estado temporal de búsqueda y filtrado. La siguiente vez que se acceda a la colección, la lista aparecerá sin búsqueda ni filtros activos.
+- **FR-FIL-08 — Conservación temporal de búsqueda y filtros:** el texto de búsqueda y los filtros aplicados se conservarán mientras el usuario permanezca en la lista de elementos de una colección o consulte el detalle de uno de sus elementos. Al regresar desde el detalle, los criterios se volverán a aplicar sobre los datos actuales y el resultado y su ordenación reflejarán las modificaciones. Al acceder a cualquier otra pantalla, se descartarán el texto de búsqueda y los filtros aplicados; al regresar al listado, aparecerá sin criterios activos.
 - **FR-FIL-09 — Limpiar búsqueda y filtros:** cuando exista algún criterio de búsqueda o filtrado activo, se mostrará una acción para limpiar dichos criterios, situada junto al control de acceso al panel de filtros. Al utilizarla, se eliminará el texto de búsqueda y se restablecerán todos los selectores de filtros a «Todas». La lista mostrará nuevamente todos los elementos de la colección, aplicando su configuración de ordenación habitual.
 
 ### Ordenación
@@ -240,7 +242,7 @@ Por tanto, dos etiquetas con el mismo nombre no pueden coexistir en dos tipos di
 
 Ejemplo confirmado: `Canción`, `cancion` y ` CANCIÓN ` se tratan como el mismo nombre a efectos de unicidad y búsqueda. En cambio, `Año` y `Ano` se consideran nombres diferentes.
 
-Los espacios internos forman parte del nombre y se conservan exactamente tal como los introduce el usuario. No se colapsan espacios consecutivos, independientemente de su cantidad. Por tanto, `Toy Story`, `Toy  Story` y `Toy   Story` son nombres diferentes a efectos de unicidad y búsqueda. La normalización y la búsqueda no deben reducir ni sustituir secuencias de espacios internos.
+Los espacios internos forman parte del nombre y se conservan exactamente tal como los introduce el usuario. No se colapsan espacios consecutivos. `Toy Story`, `Toy  Story` y `Toy   Story` son nombres diferentes a efectos de unicidad. La búsqueda es parcial: `Toy` encuentra los tres; cuando el texto buscado contiene espacios, se respeta su número.
 
 ### 2.3. Validación básica
 
@@ -299,7 +301,7 @@ Cada colección nace con una configuración de ordenación. Al crear una colecci
 
 El criterio funcional «Fecha de creación» es obligatorio, permanente y siempre el último criterio. No se puede eliminar ni mover por delante de los criterios de etiquetas.
 
-No se almacenará un atributo temporal de creación en `Item`. La implementación técnica de este criterio será `Item.id ASC`: dado que los IDs se generan con `INTEGER PRIMARY KEY AUTOINCREMENT`, su orden ascendente representa el orden de inserción de los elementos existentes. La interfaz seguirá mostrando el criterio como «Fecha de creación»; el uso del ID es un detalle de implementación.
+No se almacenará un atributo temporal de creación en `Item`. La implementación técnica de este criterio será `Item.id ASC`: dado que los IDs se generan con `INTEGER PRIMARY KEY AUTOINCREMENT`, su orden ascendente representa el orden de inserción de los elementos existentes. El criterio es implícito y no se muestra en la interfaz.
 
 ### 6.2. Prioridad de tipos
 
@@ -491,7 +493,7 @@ La acción para acceder a la configuración de ordenación está ubicada en esta
 - La ordenación se conserva sobre el resultado filtrado.
 - El texto de búsqueda y los filtros aplicados se conservan al abrir el detalle de un elemento y regresar al listado.
 - Al regresar desde el detalle, los criterios se vuelven a aplicar sobre los datos actuales. El listado refleja las modificaciones realizadas en el detalle, incluida la desaparición de elementos que ya no cumplen los criterios y la actualización de su posición de ordenación.
-- Al volver desde el listado de elementos a la lista de colecciones, se descarta el estado temporal de búsqueda y filtrado. La siguiente vez que se abra esa colección, el listado comienza sin búsqueda ni filtros activos.
+- Al acceder a cualquier pantalla distinta del listado de elementos y el detalle de un elemento, se descartan el texto de búsqueda y los filtros aplicados. Al regresar al listado, aparece sin criterios activos.
 - Cuando exista algún criterio de búsqueda o filtrado activo, se muestra una acción «Limpiar» junto al control de filtros. Al utilizarla, se vacía el texto de búsqueda y todos los selectores vuelven a «Todas», mostrando todos los elementos de la colección según su ordenación.
 
 ## 5. Pantalla 3 — Crear elemento
@@ -560,7 +562,7 @@ Esta es la única pantalla para gestionar tipos de etiquetas y las etiquetas que
 - El usuario puede modificar el nombre del tipo.
 - Se muestran todas las etiquetas que pertenecen al tipo.
 - Desde esta misma pantalla puede añadir nuevas etiquetas con nombre y color, modificar el nombre y/o color de las existentes y eliminar etiquetas.
-- Cada eliminación de etiqueta requiere confirmación y elimina sus asociaciones con elementos.
+- Cada eliminación de etiqueta requiere confirmación. Al confirmar, se elimina inmediatamente la etiqueta y sus asociaciones y se actualiza el orden afectado en una transacción. Antes de confirmar no se modifica ningún dato; abandonar después el formulario no revierte la eliminación confirmada.
 - No se puede eliminar la última etiqueta ni completar la edición si el resultado deja el tipo sin etiquetas.
 - Las etiquetas modificadas conservan su identidad y sus relaciones con elementos.
 - Las etiquetas añadidas durante la edición se incorporan al final del orden existente.
@@ -575,7 +577,7 @@ La gestión CRUD de etiquetas se realiza en esta pantalla, pero su prioridad de 
 - Si se confirma, se eliminan el tipo, todas sus etiquetas y todas las asociaciones correspondientes.
 - La regla de conservar al menos una etiqueta se aplica mientras el tipo exista; no impide eliminar el tipo completo.
 
-La creación y edición del tipo, incluyendo los cambios de sus etiquetas, debe validarse y persistirse de forma transaccional.
+La creación y los cambios guardados del tipo y sus etiquetas deben validarse y persistirse de forma transaccional. La eliminación confirmada de una etiqueta es una operación inmediata e independiente del guardado del formulario.
 
 ## 8. Pantalla 6 — Configuración de ordenación
 
@@ -586,7 +588,7 @@ Debe permitir:
 1. Reordenar los tipos de etiquetas por prioridad.
 2. Reordenar las etiquetas dentro de cada tipo.
 
-La fecha de creación ascendente permanece siempre como último criterio y no se muestra como un elemento que el usuario pueda quitar o desplazar.
+El orden de inserción permanece siempre como último criterio implícito y no se muestra en la interfaz.
 
 La interacción para modificar las prioridades de los tipos y el orden de las etiquetas dentro de cada tipo será mediante arrastrar y soltar. Al guardar, la nueva prioridad se aplica al listado de la colección, con o sin filtros.
 
@@ -1377,7 +1379,7 @@ Una cadena vacía o compuesta únicamente por espacios en blanco se rechaza para
 
 ### AC-NAM-03 — Conservación de espacios internos
 
-Los espacios internos consecutivos se conservan y no se colapsan. Por tanto, `Toy Story`, `Toy  Story` y `Toy   Story` son valores diferentes a efectos de unicidad y búsqueda.
+Los espacios internos consecutivos se conservan y no se colapsan. `Toy Story`, `Toy  Story` y `Toy   Story` son diferentes a efectos de unicidad. Buscar `Toy` encuentra los tres; buscar `Toy  Story` respeta los dos espacios.
 
 ## 1. Colecciones
 
@@ -1529,6 +1531,10 @@ Dado un listado con búsqueda y filtros aplicados, cuando el usuario accede al d
 
 Dada una colección con búsqueda o filtros activos, cuando el usuario vuelve desde su lista de elementos a la lista de colecciones y posteriormente vuelve a abrir esa colección, el listado aparece sin búsqueda ni filtros activos.
 
+### AC-FIL-11 — Salida del contexto de elementos
+
+Al acceder a cualquier pantalla distinta de la lista de elementos y el detalle de un elemento, se descartan el texto de búsqueda y los filtros activos. Al volver al listado, este aparece sin criterios activos.
+
 ### AC-FIL-10 — Limpiar búsqueda y filtros
 
 Dado un listado con algún criterio de búsqueda o filtrado activo, cuando el usuario pulsa «Limpiar», se vacía el texto de búsqueda, todos los selectores vuelven a «Todas» y se muestran todos los elementos de la colección en su orden correspondiente.
@@ -1565,7 +1571,7 @@ Tras modificar el orden y cerrar/reabrir la aplicación, la prioridad de tipos y
 
 ### AC-SORT-08 — Reordenación mediante arrastrar y soltar
 
-El usuario puede cambiar mediante arrastrar y soltar el orden de prioridad de los tipos y, dentro de cada tipo, el orden de sus etiquetas. Al guardar y volver a abrir la configuración, se conserva el nuevo orden. La fecha de creación permanece como último criterio y no puede desplazarse.
+El usuario puede cambiar mediante arrastrar y soltar el orden de prioridad de los tipos y, dentro de cada tipo, el orden de sus etiquetas. Al guardar y volver a abrir la configuración, se conserva el nuevo orden. El orden de inserción permanece como último criterio implícito y no se muestra en la interfaz.
 
 ### AC-SORT-09 — Antigüedad mediante ID
 
