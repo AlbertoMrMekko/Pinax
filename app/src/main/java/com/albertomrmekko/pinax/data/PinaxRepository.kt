@@ -1,8 +1,6 @@
 package com.albertomrmekko.pinax.data
 
 import androidx.room3.withWriteTransaction
-import java.text.Normalizer
-import java.util.Locale
 
 internal data class NewTag(val name: String, val color: String)
 internal data class EditedTag(val id: Long?, val name: String, val color: String)
@@ -155,23 +153,10 @@ internal class PinaxRepository(private val database: PinaxDatabase) {
     }
 
     private fun unique(name: String, existing: List<String>) {
-        require(existing.none { normalize(it) == normalize(name) })
+        require(existing.none { NameRules.normalize(it) == NameRules.normalize(name) })
     }
 
     private fun validName(name: String): String {
-        val trimmed = name.trim()
-        require(trimmed.isNotEmpty() && trimmed.length <= 50)
-        require(trimmed.codePoints().noneMatch { Character.getType(it) == Character.OTHER_SYMBOL.toInt() })
-        return trimmed
-    }
-
-    private fun normalize(value: String): String {
-        val decomposed = Normalizer.normalize(value.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
-        val result = StringBuilder()
-        decomposed.forEach { char ->
-            if (char == '\u0303' && result.lastOrNull() == 'n') result.append(char)
-            else if (Character.getType(char) !in listOf(Character.NON_SPACING_MARK.toInt(), Character.COMBINING_SPACING_MARK.toInt(), Character.ENCLOSING_MARK.toInt())) result.append(char)
-        }
-        return result.toString()
+        return NameRules.validate(name)
     }
 }

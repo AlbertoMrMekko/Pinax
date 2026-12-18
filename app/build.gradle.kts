@@ -35,6 +35,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
+    testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
 }

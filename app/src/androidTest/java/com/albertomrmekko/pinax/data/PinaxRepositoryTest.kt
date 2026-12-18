@@ -1,12 +1,16 @@
 package com.albertomrmekko.pinax.data
 
 import androidx.room3.Room
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
+import androidx.room3.withWriteTransaction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,5 +70,102 @@ class PinaxRepositoryTest {
         } catch (_: IllegalArgumentException) { }
         assertTrue(repository.assignments(second).isEmpty())
         assertEquals(1, repository.tags(type).size)
+    }
+
+    @Test fun namesAreNormalizedWithinTheirRespectiveScopes() = runBlocking {
+        val first = repository.createCollection("  Canción  ")
+        assertEquals("Canción", repository.collections().single().name)
+        assertTrue(runCatching { repository.createCollection(" CANCION ") }.isFailure)
+        repository.createCollection("Año")
+        assertTrue(runCatching { repository.createCollection("An\u0303o") }.isFailure)
+        val second = repository.createCollection("Ano")
+        repository.createCollection("Toy Story")
+        repository.createCollection("Toy  Story")
+        val type = repository.createType(first, "Estado", listOf(NewTag("Vista", "BLUE")))
+        assertTrue(runCatching { repository.createType(first, "ÉSTADO", listOf(NewTag("Otro", "BLUE"))) }.isFailure)
+        assertTrue(runCatching { repository.createType(first, "Otro", listOf(NewTag("VÍSTA", "RED"))) }.isFailure)
+        repository.createType(second, "Estado", listOf(NewTag("Vista", "BLUE")))
+        repository.createItem(first, "Matrix", emptyList())
+        assertTrue(runCatching { repository.createItem(first, "MÁTRIX", emptyList()) }.isFailure)
+        repository.createItem(second, "Matrix", emptyList())
+        assertEquals(1, repository.tags(type).size)
+    }
+
+    @Test fun namesValidateLimitsAndPreserveAllowedText() = runBlocking {
+        assertTrue(runCatching { repository.createCollection("  ") }.isFailure)
+        assertTrue(runCatching { repository.createCollection("a".repeat(51)) }.isFailure)
+        assertTrue(runCatching { repository.createCollection("Título 😀") }.isFailure)
+        repository.createCollection(" (Año 2026) ")
+        repository.createCollection("a".repeat(50))
+        assertEquals("(Año 2026)", repository.collections().first().name)
+    }
+
+    @Test fun sqliteRejectsDuplicateTypeAndMismatchedForeignKey() = runBlocking {
+        val collection = repository.createCollection("C")
+        val firstType = repository.createType(collection, "T1", listOf(NewTag("A", "BLUE"), NewTag("B", "RED")))
+        val secondType = repository.createType(collection, "T2", listOf(NewTag("C", "GREEN")))
+        val tags = repository.tags(firstType)
+        val item = repository.createItem(collection, "I", listOf(tags[0].id))
+        val duplicate = runCatching { db.useWriterConnection { it.executeSQL("INSERT INTO item_tags(item_id, tag_type_id, tag_id) VALUES ($item, $firstType, ${tags[1].id})") } }
+        val mismatch = runCatching { db.useWriterConnection { it.executeSQL("INSERT INTO item_tags(item_id, tag_type_id, tag_id) VALUES ($item, $secondType, ${tags[0].id})") } }
+        assertTrue(duplicate.isFailure)
+        assertTrue(mismatch.isFailure)
+        assertEquals(tags[0].id, repository.assignments(collection).single().tagId)
+    }
+
+    @Test fun cascadesAndAutoincrementSurviveDeletes() = runBlocking {
+        val collection = repository.createCollection("C")
+        val type = repository.createType(collection, "T", listOf(NewTag("A", "BLUE"), NewTag("B", "RED")))
+        val tags = repository.tags(type)
+        val item = repository.createItem(collection, "I", listOf(tags[0].id))
+        repository.deleteTag(tags[0].id)
+        assertTrue(repository.assignments(collection).isEmpty())
+        repository.setAssignment(item, type, tags[1].id)
+        repository.deleteType(type)
+        assertTrue(repository.assignments(collection).isEmpty())
+        val nextType = repository.createType(collection, "Nuevo", listOf(NewTag("Nueva", "GREEN")))
+        assertTrue(nextType > type)
+        assertTrue(repository.tags(nextType).single().id > tags.last().id)
+        repository.deleteItem(item)
+        assertTrue(repository.createItem(collection, "I2", emptyList()) > item)
+        repository.deleteCollection(collection)
+        assertTrue(repository.items(collection).isEmpty())
+        assertTrue(repository.types(collection).isEmpty())
+        assertTrue(repository.createCollection("C2") > collection)
+    }
+
+    @Test fun exceptionAfterWritesRollsBackTransaction() = runBlocking {
+        val collection = repository.createCollection("Original")
+        val dao = db.pinaxDao()
+        val result = runCatching {
+            db.withWriteTransaction {
+                dao.updateCollection(CollectionEntity(collection, "Cambiada"))
+                dao.insertItem(ItemEntity(collectionId = collection, name = "Temporal", position = 1))
+                error("Fallo inducido")
+            }
+        }
+        assertTrue(result.isFailure)
+        assertEquals("Original", repository.collections().single().name)
+        assertTrue(repository.items(collection).isEmpty())
+    }
+
+    @Test fun multipleTypesUseLexicographicPriorityAndIdTieBreak() = runBlocking {
+        val collection = repository.createCollection("C")
+        val first = repository.createType(collection, "Primero", listOf(NewTag("A", "BLUE")))
+        val second = repository.createType(collection, "Segundo", listOf(NewTag("B", "RED")))
+        val a = repository.tags(first).single().id
+        val b = repository.tags(second).single().id
+        val neither = repository.createItem(collection, "Ninguna", emptyList())
+        val secondOnly = repository.createItem(collection, "Segunda", listOf(b))
+        val firstOnly = repository.createItem(collection, "Primera", listOf(a))
+        val both = repository.createItem(collection, "Ambas", listOf(a, b))
+        val bothLater = repository.createItem(collection, "Ambas después", listOf(a, b))
+        assertEquals(listOf(both, bothLater, firstOnly, secondOnly, neither), repository.items(collection).map { it.id })
+        repository.reorderTypes(collection, listOf(second, first))
+        assertEquals(listOf(both, bothLater, secondOnly, firstOnly, neither), repository.items(collection).map { it.id })
+        repository.setAssignment(both, second, null)
+        assertEquals(listOf(bothLater, secondOnly, firstOnly, both, neither), repository.items(collection).map { it.id })
+        assertEquals(repository.items(collection).size, repository.items(collection).map { it.position }.toSet().size)
+        assertFalse(repository.items(collection).any { it.position <= 0 })
     }
 }
