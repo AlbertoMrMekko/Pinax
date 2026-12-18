@@ -386,7 +386,7 @@ Los filtros no se guardan como vistas persistentes en el MVP.
 - Las etiquetas solo pueden usar colores de una paleta predefinida.
 - La paleta debe ser legible sobre el fondo oscuro predeterminado y también sobre el fondo claro opcional.
 - Cada etiqueta debe tener asociado exactamente un color de la paleta.
-- La paleta inicial provisional está formada por los identificadores `YELLOW`, `RED`, `BLUE`, `GREEN`, `PURPLE`, `ORANGE`, `BROWN` y `PINK`. Esta lista está pendiente de revisión y puede cambiar.
+- La paleta inicial está formada por los identificadores `YELLOW`, `RED`, `BLUE`, `GREEN`, `PURPLE`, `ORANGE`, `BROWN` y `PINK`; sus valores por tema figuran en la decisión P-04.
 - Cada identificador tendrá asociados en la implementación dos valores hexadecimales: uno para el tema claro y otro para el tema oscuro. Los valores exactos están pendientes de decisión y deberán permitir una buena visibilidad y distinción de los colores en cada tema.
 - La selección de color de cada etiqueta se almacenará mediante un identificador de texto estable, por ejemplo `GREEN`, no mediante un valor hexadecimal.
 - El mismo identificador se incluirá en la exportación y se validará contra la paleta admitida durante la importación.
@@ -795,9 +795,17 @@ Para `collections`, `tag_types`, `tags` e `items`, la columna `id` debe declarar
 |---|---|---|
 | `collections` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `name` | `id` Kotlin `Long`; unicidad del nombre gestionada por la capa de aplicación |
 | `tag_types` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `collection_id`, `name`, `priority_order` | `id` Kotlin `Long`; FK a collection ON DELETE CASCADE; unicidad del nombre gestionada por la capa de aplicación dentro de la colección |
-| `tags` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `tag_type_id`, `name`, `color_key`, `priority_order` | `id` Kotlin `Long`; FK a tipo; la colección se obtiene a través de `tag_type_id` y `tag_types.collection_id`; `UNIQUE(id, tag_type_id)` para poder ser destino de la FK compuesta de `item_tags`; unicidad del nombre gestionada por la capa de aplicación dentro de la colección completa |
+| `tags` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `tag_type_id`, `name`, `color`, `priority_order` | `id` Kotlin `Long`; FK a tipo; la colección se obtiene a través de `tag_type_id` y `tag_types.collection_id`; `UNIQUE(id, tag_type_id)` para poder ser destino de la FK compuesta de `item_tags`; unicidad del nombre gestionada por la capa de aplicación dentro de la colección completa |
 | `items` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `collection_id`, `name`, `position INTEGER NOT NULL` | `id` y `position` Kotlin `Long`; FK a collection ON DELETE CASCADE; índice compuesto no único (`collection_id`, `position`); unicidad de `position` dentro de la colección mantenida por la capa de aplicación; unicidad del nombre gestionada por la capa de aplicación dentro de la colección |
 | `item_tags` | `item_id INTEGER NOT NULL`, `tag_type_id INTEGER NOT NULL`, `tag_id INTEGER NOT NULL` | Sin ID sustituto; `PRIMARY KEY(item_id, tag_type_id)`; FK `item_id` a `items(id)` y FK compuesta `(tag_id, tag_type_id)` a `tags(id, tag_type_id)`, ambas con eliminación en cascada |
+
+Además de los índices explícitos de `tags(id, tag_type_id)` e `items(collection_id, position)` indicados arriba, la implementación declara los siguientes índices no únicos para las columnas hijas de claves foráneas:
+
+- `tag_types(collection_id)`: facilita localizar los tipos de una colección y sus filas hijas al eliminar la colección.
+- `tags(tag_type_id)`: facilita localizar las etiquetas de un tipo y sus filas hijas al eliminar el tipo. El índice único `(id, tag_type_id)` no sustituye este acceso por `tag_type_id` porque esa columna no es su prefijo inicial.
+- `item_tags(tag_id, tag_type_id)`: facilita localizar las asociaciones de una etiqueta al comprobar la clave foránea compuesta y propagar su eliminación. La clave primaria `(item_id, tag_type_id)` cubre el acceso por `item_id`, pero no el acceso por `tag_id`.
+
+Estos índices favorecen consultas y comprobaciones de integridad sin imponer unicidad adicional. Suponen espacio adicional y trabajo de mantenimiento al escribir; no se ha medido una mejora de rendimiento concreta.
 
 ### Notas de integridad
 
@@ -1677,11 +1685,24 @@ Este documento evita que el agente implementador invente detalles. Los requisito
 
 | ID | Asunto | Estado actual / opciones | Impacto |
 |---|---|---|---|
-| P-04 | Paleta de colores | Revisar la lista provisional `YELLOW`, `RED`, `BLUE`, `GREEN`, `PURPLE`, `ORANGE`, `BROWN` y `PINK`, que puede cambiar. Decidir los valores hexadecimales exactos de cada color para los temas claro y oscuro. | UI, almacenamiento, JSON. |
+| P-04 | Paleta de colores | Decidida inicialmente por delegación del propietario el 18 de diciembre de 2026; revisable posteriormente. Ver tabla siguiente. | UI, almacenamiento, JSON. |
 | P-11 | Mensajes exactos | No se han redactado textos de error, advertencias o confirmación. | UX/copy. |
 | T-17 | Creación de pipeline CI/CD | Pendiente de definir. No se ha decidido todavía la herramienta, el alcance ni las comprobaciones y automatizaciones que incluirá. | Automatización del build, pruebas y controles de calidad del proyecto. |
 
 ## B. Decisiones técnicas pendientes
+
+Paleta inicial aprobada por delegación (hexadecimal RGB):
+
+| Identificador | Tema claro | Tema oscuro |
+|---|---|---|
+| YELLOW | `#805600` | `#FFCA62` |
+| RED | `#BA1A1A` | `#FFB4AB` |
+| BLUE | `#005AC1` | `#ADC6FF` |
+| GREEN | `#386A20` | `#A1D67C` |
+| PURPLE | `#6750A4` | `#D0BCFF` |
+| ORANGE | `#9C4300` | `#FFB68C` |
+| BROWN | `#795548` | `#E7BDB0` |
+| PINK | `#A33768` | `#FFB0CB` |
 
 | ID | Asunto | Propuesta que se puede evaluar | Impacto |
 |---|---|---|---|
