@@ -1135,7 +1135,7 @@ La cobertura mínima exigida es del 60 % de líneas de código de producción, m
 
 ## 7. Versiones técnicas acordadas
 
-- Android: `minSdk = 26` (Android 8.0), `targetSdk = 37` (Android 17) y `compileSdk = 37`.
+- Android: `minSdk = 26` (Android 8.0), `targetSdk = 37` (Android 17) y `compileSdk = 37.1`. El nivel menor 1 de compilación permite usar el BOM de Compose acordado; no modifica `targetSdk` ni `minSdk`.
 - Kotlin: `2.4.21`. El plugin del compilador de Compose usará la misma versión.
 - Jetpack Compose: BOM estable `2026.12.00`.
 - Room 3: `3.0.3`, con KSP para la generación de código.
