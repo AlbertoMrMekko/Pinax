@@ -4,31 +4,22 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.lifecycle.ViewModelProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import com.albertomrmekko.pinax.collections.CollectionsScreen
+import com.albertomrmekko.pinax.collections.CollectionsViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val repository = (application as PinaxApplication).container.repository
+        val viewModel = ViewModelProvider(this, CollectionsViewModel.Factory(repository))[CollectionsViewModel::class.java]
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().safeDrawingPadding(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.initial_screen))
-                    }
-                }
+                Surface { CollectionsScreen(viewModel) }
             }
         }
     }

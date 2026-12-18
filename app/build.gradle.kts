@@ -33,6 +33,8 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.lifecycle.viewmodel)
+    implementation(libs.navigation3.ui)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     testImplementation("junit:junit:4.13.2")

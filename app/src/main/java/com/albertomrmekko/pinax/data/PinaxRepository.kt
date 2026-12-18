@@ -5,30 +5,37 @@ import androidx.room3.withWriteTransaction
 internal data class NewTag(val name: String, val color: String)
 internal data class EditedTag(val id: Long?, val name: String, val color: String)
 
-internal class PinaxRepository(private val database: PinaxDatabase) {
+internal interface CollectionRepository {
+    suspend fun collections(): List<CollectionEntity>
+    suspend fun createCollection(name: String): Long
+    suspend fun renameCollection(id: Long, name: String)
+    suspend fun deleteCollection(id: Long)
+}
+
+internal class PinaxRepository(private val database: PinaxDatabase) : CollectionRepository {
     private val dao = database.pinaxDao()
     private val colors = setOf("YELLOW", "RED", "BLUE", "GREEN", "PURPLE", "ORANGE", "BROWN", "PINK")
 
-    suspend fun collections() = dao.collections()
+    override suspend fun collections() = dao.collections()
     suspend fun types(collectionId: Long) = dao.types(collectionId)
     suspend fun tags(typeId: Long) = dao.tags(typeId)
     suspend fun items(collectionId: Long) = dao.items(collectionId)
     suspend fun assignments(collectionId: Long) = dao.assignments(collectionId)
 
-    suspend fun createCollection(name: String): Long = database.withWriteTransaction {
+    override suspend fun createCollection(name: String): Long = database.withWriteTransaction {
         val valid = validName(name)
         unique(valid, dao.collections().map { it.name })
         dao.insertCollection(CollectionEntity(name = valid))
     }
 
-    suspend fun renameCollection(id: Long, name: String) = database.withWriteTransaction {
+    override suspend fun renameCollection(id: Long, name: String) = database.withWriteTransaction {
         val current = requireNotNull(dao.collection(id))
         val valid = validName(name)
         unique(valid, dao.collections().filter { it.id != id }.map { it.name })
         dao.updateCollection(current.copy(name = valid))
     }
 
-    suspend fun deleteCollection(id: Long) = database.withWriteTransaction { dao.deleteCollection(id) }
+    override suspend fun deleteCollection(id: Long) = database.withWriteTransaction { dao.deleteCollection(id) }
 
     suspend fun createType(collectionId: Long, name: String, tags: List<NewTag>): Long = database.withWriteTransaction {
         requireNotNull(dao.collection(collectionId))

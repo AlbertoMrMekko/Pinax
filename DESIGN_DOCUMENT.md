@@ -1686,7 +1686,7 @@ Este documento evita que el agente implementador invente detalles. Los requisito
 | ID | Asunto | Estado actual / opciones | Impacto |
 |---|---|---|---|
 | P-04 | Paleta de colores | Decidida inicialmente por delegación del propietario el 18 de diciembre de 2026; revisable posteriormente. Ver tabla siguiente. | UI, almacenamiento, JSON. |
-| P-11 | Mensajes exactos | No se han redactado textos de error, advertencias o confirmación. | UX/copy. |
+| P-11 | Mensajes exactos | El propietario delega la redacción de los mensajes visibles en español; serán revisables. Los logs técnicos de depuración se escribirán en inglés. | UX/copy y depuración. |
 | T-17 | Creación de pipeline CI/CD | Pendiente de definir. No se ha decidido todavía la herramienta, el alcance ni las comprobaciones y automatizaciones que incluirá. | Automatización del build, pruebas y controles de calidad del proyecto. |
 
 ## B. Decisiones técnicas pendientes

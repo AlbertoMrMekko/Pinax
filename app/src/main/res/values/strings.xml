@@ -1,4 +1,20 @@
 <resources>
     <string name="app_name">Pinax</string>
     <string name="initial_screen">Colecciones</string>
+    <string name="collections_title">Colecciones</string>
+    <string name="create_collection">Crear colección</string>
+    <string name="edit_collection">Editar colección</string>
+    <string name="empty_collections">Todavía no hay colecciones.</string>
+    <string name="collection_name">Nombre</string>
+    <string name="edit">Editar</string>
+    <string name="delete">Eliminar</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="back">Volver</string>
+    <string name="retry">Reintentar</string>
+    <string name="invalid_collection_name">Introduce un nombre válido de hasta 50 caracteres, sin emojis.</string>
+    <string name="duplicate_collection_name">Ya existe una colección con ese nombre.</string>
+    <string name="operation_failed">No se ha podido completar la operación. Inténtalo de nuevo.</string>
+    <string name="delete_collection_title">Eliminar colección</string>
+    <string name="delete_collection_confirmation">Se eliminarán definitivamente la colección y todos sus elementos, tipos y etiquetas. ¿Quieres continuar?</string>
 </resources>

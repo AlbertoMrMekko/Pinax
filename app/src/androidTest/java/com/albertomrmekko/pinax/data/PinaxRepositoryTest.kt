@@ -6,7 +6,13 @@ import androidx.room3.useWriterConnection
 import androidx.room3.withWriteTransaction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.albertomrmekko.pinax.collections.CollectionError
+import com.albertomrmekko.pinax.collections.CollectionsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -167,5 +173,21 @@ class PinaxRepositoryTest {
         assertEquals(listOf(bothLater, secondOnly, firstOnly, both, neither), repository.items(collection).map { it.id })
         assertEquals(repository.items(collection).size, repository.items(collection).map { it.position }.toSet().size)
         assertFalse(repository.items(collection).any { it.position <= 0 })
+    }
+
+    @Test fun collectionViewModelCreatesRenamesValidatesAndDeletes() = runBlocking {
+        val viewModel = withContext(Dispatchers.Main) { CollectionsViewModel(repository) }
+        withTimeout(5000) { viewModel.state.first { !it.loading } }
+        withContext(Dispatchers.Main) { viewModel.save(null, "  Películas  ") {} }
+        val created = withTimeout(5000) { viewModel.state.first { it.collections.size == 1 && !it.busy } }.collections.single()
+        assertEquals("Películas", created.name)
+        withContext(Dispatchers.Main) { viewModel.save(null, "peliculas") {} }
+        withTimeout(5000) { viewModel.state.first { it.error == CollectionError.DUPLICATE_NAME } }
+        withContext(Dispatchers.Main) { viewModel.save(created.id, "Series") {} }
+        withTimeout(5000) { viewModel.state.first { it.collections.singleOrNull()?.name == "Series" && !it.busy } }
+        assertEquals(created.id, repository.collections().single().id)
+        withContext(Dispatchers.Main) { viewModel.delete(created.id) {} }
+        withTimeout(5000) { viewModel.state.first { it.collections.isEmpty() && !it.busy } }
+        assertTrue(repository.collections().isEmpty())
     }
 }
