@@ -108,7 +108,7 @@ La gestión CRUD de las etiquetas está integrada en la pantalla de creación y 
 - **FR-TAG-01 — Listar etiquetas:** el usuario podrá consultar las etiquetas de un tipo desde la pantalla de visualización y edición de tipos de etiquetas.
 - **FR-TAG-02 — Crear etiqueta:** el usuario podrá añadir una o más etiquetas únicamente durante la creación o edición de su tipo, proporcionando nombre y un color elegido de la paleta predefinida.
 - **FR-TAG-03 — Editar etiqueta:** el usuario podrá cambiar el nombre y/o el color de una etiqueta desde la edición de su tipo. La identidad de la etiqueta y sus relaciones con elementos se conservarán.
-- **FR-TAG-04 — Eliminar etiqueta:** el usuario podrá eliminar una etiqueta desde la edición de su tipo. La aplicación debe pedir confirmación y eliminar también todas sus asociaciones con elementos. No se permitirá eliminar la última etiqueta del tipo.
+- **FR-TAG-04 — Eliminar etiqueta:** el usuario podrá eliminar una etiqueta desde la edición de su tipo sin confirmación individual. La eliminación y la de sus asociaciones se aplican al guardar el formulario; al cancelarlo no se modifican los datos. El tipo debe conservar al menos una etiqueta.
 - **FR-TAG-05 — Orden de etiquetas:** el usuario podrá establecer el orden de las etiquetas dentro de cada tipo para la ordenación de elementos mediante arrastrar y soltar desde la pantalla de configuración de ordenación.
 - **FR-TAG-06 — Paleta controlada:** no se permitirá seleccionar cualquier valor RGB arbitrario; solo colores de una paleta predefinida compatible con los temas visuales oscuro y claro.
 
@@ -280,7 +280,7 @@ La restricción «máximo una etiqueta por tipo» debe ser una invariante de dat
 
 ## 5. Eliminaciones y cambios en cascada
 
-Todas las operaciones de eliminación requieren confirmación explícita. La eliminación es definitiva: no hay papelera ni recuperación desde la aplicación.
+Las eliminaciones de colecciones, tipos y elementos requieren confirmación explícita. La eliminación de etiquetas se confirma mediante el guardado del formulario de edición del tipo, sin confirmación individual. La eliminación es definitiva: no hay papelera ni recuperación desde la aplicación.
 
 | Operación | Efectos obligatorios |
 |---|---|
@@ -426,8 +426,10 @@ Este documento recoge la estructura de pantallas acordada. No constituye un dise
 
 ```mermaid
 flowchart TD
-    A[Lista de colecciones] -->|Crear / editar colección| B[Formulario de colección]
-    B -->|Volver / cancelar| A
+    A[Lista de colecciones] -->|Crear colección| DLG[Diálogo de creación]
+    DLG -->|Guardar / cancelar| A
+    A -->|Editar colección| B[Diálogo de edición de colección]
+    B -->|Guardar / cancelar| A
     A -->|Abrir colección| C[Lista de elementos de la colección]
     C -->|Volver| A
     A -->|Icono de ajustes| S[Menú desplegable de ajustes]
@@ -460,8 +462,9 @@ La acción para acceder a la configuración de ordenación está ubicada en la p
 ### Comportamiento
 
 - Las colecciones se muestran por orden de creación, de más antiguas a más recientes. Las colecciones creadas posteriormente aparecerán después de las existentes. Cambiar el nombre de una colección no modificará su posición en la lista.
-- Crear colección: solicita un nombre; al confirmar crea también la configuración inicial de ordenación con fecha de creación ascendente.
-- Editar colección: solo permite modificar el nombre.
+- Crear colección: abre un diálogo sobre la lista para introducir el nombre. Cancelar cierra el diálogo sin cambios; guardar un nombre válido crea la colección y cierra el diálogo mostrando la lista actualizada. La configuración inicial de ordenación tiene como único criterio la fecha de creación ascendente. Los errores de validación se muestran en el diálogo para poder corregirlos.
+- Editar colección: abre un diálogo sobre la lista y solo permite modificar el nombre. Cancelar cierra el diálogo sin cambios; guardar un nombre válido lo cierra y muestra la lista actualizada. Los errores se muestran en el diálogo.
+- Las acciones de edición y eliminación se muestran como iconos: lápiz blanco en tema oscuro y negro en tema claro, y símbolo de prohibido rojo para eliminar.
 - Eliminar colección: requiere advertencia y confirmación; al confirmar elimina todo el contenido dependiente de la colección.
 - Al pulsar una colección se abre su pantalla de elementos.
 
@@ -562,8 +565,8 @@ Esta es la única pantalla para gestionar tipos de etiquetas y las etiquetas que
 - El usuario puede modificar el nombre del tipo.
 - Se muestran todas las etiquetas que pertenecen al tipo.
 - Desde esta misma pantalla puede añadir nuevas etiquetas con nombre y color, modificar el nombre y/o color de las existentes y eliminar etiquetas.
-- Cada eliminación de etiqueta requiere confirmación. Al confirmar, se elimina inmediatamente la etiqueta y sus asociaciones y se actualiza el orden afectado en una transacción. Antes de confirmar no se modifica ningún dato; abandonar después el formulario no revierte la eliminación confirmada.
-- No se puede eliminar la última etiqueta ni completar la edición si el resultado deja el tipo sin etiquetas.
+- Retirar una etiqueta es un cambio pendiente, sin confirmación individual. Al guardar el formulario se eliminan la etiqueta y sus asociaciones y se actualiza el orden afectado en la misma transacción; al cancelar o abandonar el formulario no se aplica ningún cambio pendiente.
+- No se puede guardar la edición si el resultado deja el tipo sin etiquetas.
 - Las etiquetas modificadas conservan su identidad y sus relaciones con elementos.
 - Las etiquetas añadidas durante la edición se incorporan al final del orden existente.
 
@@ -577,7 +580,7 @@ La gestión CRUD de etiquetas se realiza en esta pantalla, pero su prioridad de 
 - Si se confirma, se eliminan el tipo, todas sus etiquetas y todas las asociaciones correspondientes.
 - La regla de conservar al menos una etiqueta se aplica mientras el tipo exista; no impide eliminar el tipo completo.
 
-La creación y los cambios guardados del tipo y sus etiquetas deben validarse y persistirse de forma transaccional. La eliminación confirmada de una etiqueta es una operación inmediata e independiente del guardado del formulario.
+La creación y todos los cambios guardados del tipo y sus etiquetas, incluidas las eliminaciones, deben validarse y persistirse de forma transaccional.
 
 ## 8. Pantalla 6 — Configuración de ordenación
 
@@ -598,7 +601,7 @@ El icono de ajustes de la lista de colecciones abre un desplegable en esa misma 
 
 El menú ofrece estas funciones:
 
-1. **Tema visual:** selector entre oscuro y claro. Oscuro predeterminado. La selección persiste localmente.
+1. **Tema visual:** el menú muestra únicamente la opción para activar el modo contrario al actual: «Modo claro» cuando está activo el oscuro y «Modo oscuro» cuando está activo el claro. Oscuro predeterminado. La selección persiste localmente.
 2. **Importar datos:** inicia el selector de documentos Android para elegir un JSON; valida y, si hay datos actuales, solicita confirmación de sustitución.
 3. **Exportar datos:** genera un JSON con toda la información de clasificación del usuario, excluyendo la preferencia visual, y permite elegir ubicación/nombre mediante el selector de documentos Android.
 
@@ -1437,7 +1440,7 @@ Al cambiar nombre o color de una etiqueta ya asignada, los elementos siguen apun
 
 ### AC-TAG-04 — Eliminar etiqueta
 
-Al eliminar una etiqueta aparece confirmación. Si se confirma y el tipo conserva al menos una etiqueta, la etiqueta desaparece y los elementos antes asociados quedan sin etiqueta en ese tipo. Si es la última etiqueta del tipo, la eliminación se rechaza; para retirar todas las etiquetas debe eliminarse el tipo completo.
+Al retirar una etiqueta en el formulario no aparece confirmación individual ni se alteran los datos persistidos. Al guardar, si el tipo conserva al menos una etiqueta, la etiqueta retirada y sus asociaciones desaparecen; al cancelar, permanecen intactas. No se puede guardar un tipo sin etiquetas.
 
 ### AC-TAG-05 — Eliminar tipo
 
@@ -1457,7 +1460,7 @@ Desde la pantalla de edición de un tipo, el usuario puede modificar el nombre d
 
 ### AC-TYP-03 — El tipo conserva al menos una etiqueta
 
-No se puede completar la edición de un tipo si el conjunto final de etiquetas está vacío. No se permite eliminar la última etiqueta de un tipo existente. La eliminación del tipo completo sí puede eliminar todas sus etiquetas.
+No se puede completar la edición de un tipo si el conjunto final de etiquetas está vacío. La eliminación del tipo completo sí puede eliminar todas sus etiquetas.
 
 ### AC-TYP-04 — Orden inicial de etiquetas
 

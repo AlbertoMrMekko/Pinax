@@ -17,4 +17,9 @@
     <string name="operation_failed">No se ha podido completar la operación. Inténtalo de nuevo.</string>
     <string name="delete_collection_title">Eliminar colección</string>
     <string name="delete_collection_confirmation">Se eliminarán definitivamente la colección y todos sus elementos, tipos y etiquetas. ¿Quieres continuar?</string>
+    <string name="settings">Ajustes</string>
+    <string name="theme_dark">Modo oscuro</string>
+    <string name="theme_light">Modo claro</string>
+    <string name="import_data">Importar datos</string>
+    <string name="export_data">Exportar datos</string>
 </resources>

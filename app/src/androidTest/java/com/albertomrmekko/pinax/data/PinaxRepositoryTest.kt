@@ -46,7 +46,7 @@ class PinaxRepositoryTest {
         assertEquals(listOf(untagged, tagged), repository.items(collection).map { it.id })
         repository.reorderTags(type, tags.map { it.id }.reversed())
         assertEquals(listOf(tagged, untagged), repository.items(collection).map { it.id })
-        repository.deleteTag(tags[1].id)
+        repository.editType(type, "Estado", listOf(EditedTag(tags[0].id, tags[0].name, tags[0].color)))
         assertEquals(listOf(untagged, tagged), repository.items(collection).map { it.id })
         assertEquals(1, repository.assignments(collection).size)
     }
@@ -71,7 +71,7 @@ class PinaxRepositoryTest {
             throw AssertionError("Se aceptó una asociación entre colecciones")
         } catch (_: IllegalArgumentException) { }
         try {
-            repository.deleteTag(tag.id)
+            repository.editType(type, "Tipo", emptyList())
             throw AssertionError("Se eliminó la última etiqueta")
         } catch (_: IllegalArgumentException) { }
         assertTrue(repository.assignments(second).isEmpty())
@@ -124,7 +124,7 @@ class PinaxRepositoryTest {
         val type = repository.createType(collection, "T", listOf(NewTag("A", "BLUE"), NewTag("B", "RED")))
         val tags = repository.tags(type)
         val item = repository.createItem(collection, "I", listOf(tags[0].id))
-        repository.deleteTag(tags[0].id)
+        repository.editType(type, "T", listOf(EditedTag(tags[1].id, tags[1].name, tags[1].color)))
         assertTrue(repository.assignments(collection).isEmpty())
         repository.setAssignment(item, type, tags[1].id)
         repository.deleteType(type)
@@ -189,5 +189,56 @@ class PinaxRepositoryTest {
         withContext(Dispatchers.Main) { viewModel.delete(created.id) {} }
         withTimeout(5000) { viewModel.state.first { it.collections.isEmpty() && !it.busy } }
         assertTrue(repository.collections().isEmpty())
+    }
+
+    @Test fun editingTypePreservesTagIdentityAssignmentsAndAddsNewTagsAtEnd() = runBlocking {
+        val collection = repository.createCollection("Colección")
+        val type = repository.createType(collection, "Estado", listOf(NewTag("Pendiente", "BLUE"), NewTag("Vista", "GREEN")))
+        val original = repository.tags(type)
+        val item = repository.createItem(collection, "Elemento", listOf(original[0].id))
+
+        repository.editType(type, "Situación", listOf(
+            EditedTag(original[0].id, "Por ver", "RED"),
+            EditedTag(original[1].id, "Vista", "GREEN"),
+            EditedTag(null, "En curso", "YELLOW"),
+        ))
+
+        val edited = repository.tags(type)
+        assertEquals(listOf("Por ver", "Vista", "En curso"), edited.map { it.name })
+        assertEquals(original.map { it.id }, edited.take(2).map { it.id })
+        assertEquals("RED", edited.first().color)
+        assertEquals(original[0].id, repository.assignments(collection).single { it.itemId == item }.tagId)
+        assertEquals(listOf(1L, 2L, 3L), edited.map { it.priorityOrder })
+        assertEquals("Situación", repository.types(collection).single().name)
+    }
+
+    @Test fun invalidTypeEditDoesNotChangeTypeOrTags() = runBlocking {
+        val collection = repository.createCollection("Colección")
+        val type = repository.createType(collection, "Estado", listOf(NewTag("Pendiente", "BLUE")))
+        val original = repository.tags(type).single()
+        val result = runCatching {
+            repository.editType(type, "Cambiado", listOf(
+                EditedTag(original.id, "Pendiente", "BLUE"),
+                EditedTag(null, "PENDIENTE", "RED"),
+            ))
+        }
+        assertTrue(result.isFailure)
+        assertEquals("Estado", repository.types(collection).single().name)
+        assertEquals(listOf(original), repository.tags(type))
+    }
+
+    @Test fun savedTypeEditRemovesOmittedTagAndItsAssignmentsAtomically() = runBlocking {
+        val collection = repository.createCollection("Colección")
+        val type = repository.createType(collection, "Estado", listOf(NewTag("Pendiente", "BLUE"), NewTag("Vista", "GREEN")))
+        val tags = repository.tags(type)
+        val item = repository.createItem(collection, "Elemento", listOf(tags[0].id))
+        assertTrue(runCatching { repository.editType(type, "Cambio", emptyList()) }.isFailure)
+        assertEquals(tags, repository.tags(type))
+        assertEquals(tags[0].id, repository.assignments(collection).single { it.itemId == item }.tagId)
+
+        repository.editType(type, "Situación", listOf(EditedTag(tags[1].id, "Vista", "GREEN")))
+        assertEquals(listOf(tags[1].id), repository.tags(type).map { it.id })
+        assertTrue(repository.assignments(collection).isEmpty())
+        assertEquals("Situación", repository.types(collection).single().name)
     }
 }

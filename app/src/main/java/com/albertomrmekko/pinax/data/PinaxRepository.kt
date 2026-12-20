@@ -14,7 +14,7 @@ internal interface CollectionRepository {
 
 internal class PinaxRepository(private val database: PinaxDatabase) : CollectionRepository {
     private val dao = database.pinaxDao()
-    private val colors = setOf("YELLOW", "RED", "BLUE", "GREEN", "PURPLE", "ORANGE", "BROWN", "PINK")
+    private val colors = TagColor.entries.map { it.name }.toSet()
 
     override suspend fun collections() = dao.collections()
     suspend fun types(collectionId: Long) = dao.types(collectionId)
@@ -67,7 +67,7 @@ internal class PinaxRepository(private val database: PinaxDatabase) : Collection
         val oldTags = dao.tags(typeId)
         require(tags.isNotEmpty())
         val existingIds = tags.mapNotNull { it.id }
-        require(existingIds.distinct().size == existingIds.size && existingIds.toSet() == oldTags.map { it.id }.toSet())
+        require(existingIds.distinct().size == existingIds.size && oldTags.map { it.id }.toSet().containsAll(existingIds))
         val valid = validName(name)
         unique(valid, dao.types(type.collectionId).filter { it.id != typeId }.map { it.name })
         val names = dao.tagsInCollection(type.collectionId).filter { it.tagTypeId != typeId }.map { it.name }.toMutableList()
@@ -80,6 +80,8 @@ internal class PinaxRepository(private val database: PinaxDatabase) : Collection
         }
         dao.updateType(type.copy(name = valid))
         val byId = oldTags.associateBy { it.id }
+        val removed = oldTags.filter { it.id !in existingIds }
+        removed.forEach { dao.deleteTag(it.id) }
         var next = (oldTags.maxOfOrNull { it.priorityOrder } ?: 0) + 1
         prepared.forEach { tag ->
             if (tag.id == null) {
@@ -88,14 +90,7 @@ internal class PinaxRepository(private val database: PinaxDatabase) : Collection
                 dao.updateTag(byId.getValue(tag.id).copy(name = tag.name, color = tag.color))
             }
         }
-    }
-
-    suspend fun deleteTag(tagId: Long) = database.withWriteTransaction {
-        val tag = requireNotNull(dao.tag(tagId))
-        val type = requireNotNull(dao.type(tag.tagTypeId))
-        require(dao.tags(type.id).size > 1)
-        dao.deleteTag(tagId)
-        reorderItems(type.collectionId)
+        if (removed.isNotEmpty()) reorderItems(type.collectionId)
     }
 
     suspend fun createItem(collectionId: Long, name: String, tagIds: List<Long>): Long = database.withWriteTransaction {
