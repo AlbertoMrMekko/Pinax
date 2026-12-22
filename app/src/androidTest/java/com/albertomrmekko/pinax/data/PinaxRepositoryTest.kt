@@ -8,7 +8,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.albertomrmekko.pinax.collections.CollectionError
 import com.albertomrmekko.pinax.collections.CollectionsViewModel
+import com.albertomrmekko.pinax.tags.TagTypesViewModel
+import com.albertomrmekko.pinax.tags.ItemError
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -240,5 +243,43 @@ class PinaxRepositoryTest {
         assertEquals(listOf(tags[1].id), repository.tags(type).map { it.id })
         assertTrue(repository.assignments(collection).isEmpty())
         assertEquals("Situación", repository.types(collection).single().name)
+    }
+
+    @Test fun removingDraftTagDoesNotWriteUntilSaving() = runBlocking {
+        val collection = repository.createCollection("Colección")
+        val type = repository.createType(collection, "Estado", listOf(NewTag("Pendiente", "BLUE"), NewTag("Vista", "GREEN")))
+        val original = repository.tags(type)
+        val item = repository.createItem(collection, "Elemento", listOf(original[0].id))
+        val model = withContext(Dispatchers.Main) { TagTypesViewModel(repository).also { it.open(collection) } }
+        val loaded = withTimeout(5000) { model.state.first { !it.loading && it.rows.isNotEmpty() } }
+        withContext(Dispatchers.Main) { model.edit(loaded.rows.single()); model.removeTag(0) }
+        assertEquals(original, repository.tags(type))
+        assertEquals(original[0].id, repository.assignments(collection).single { it.itemId == item }.tagId)
+        withContext(Dispatchers.Main) { model.edit(loaded.rows.single()) }
+        assertEquals(2, model.state.value.tags.size)
+        withContext(Dispatchers.Main) { model.removeTag(0); model.save {} }
+        withTimeout(5000) { model.state.first { !it.busy && it.rows.single().tags.size == 1 } }
+        assertEquals(listOf(original[1].id), repository.tags(type).map { it.id })
+        assertTrue(repository.assignments(collection).isEmpty())
+    }
+
+    @Test fun itemViewModelCreatesWithoutTagsRejectsDuplicatesAndDeletes() = runBlocking {
+        val collection = repository.createCollection("Colección")
+        val model = withContext(Dispatchers.Main) { TagTypesViewModel(repository).also { it.open(collection) } }
+        withTimeout(5000) { model.state.first { !it.loading } }
+        val createdCallback = CompletableDeferred<Boolean>()
+        withContext(Dispatchers.Main) { model.startItem(); model.setItemName("  Película  "); model.createItem { createdCallback.complete(model.state.value.busy) } }
+        assertFalse(withTimeout(5000) { createdCallback.await() })
+        val created = withTimeout(5000) { model.state.first { !it.busy && it.items.size == 1 } }.items.single()
+        assertEquals("Película", created.name)
+        assertTrue(repository.assignments(collection).isEmpty())
+        withContext(Dispatchers.Main) { model.startItem(); model.setItemName("PELICULA"); model.createItem {} }
+        withTimeout(5000) { model.state.first { it.itemError == ItemError.DUPLICATE_NAME } }
+        assertEquals(1, repository.items(collection).size)
+        val deletedCallback = CompletableDeferred<Boolean>()
+        withContext(Dispatchers.Main) { model.deleteItem(created.id) { deletedCallback.complete(model.state.value.busy) } }
+        assertFalse(withTimeout(5000) { deletedCallback.await() })
+        withTimeout(5000) { model.state.first { !it.busy && it.items.isEmpty() } }
+        assertTrue(repository.items(collection).isEmpty())
     }
 }

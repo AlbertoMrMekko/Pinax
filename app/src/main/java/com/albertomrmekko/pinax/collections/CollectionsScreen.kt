@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.albertomrmekko.pinax.R
 
 @Composable
-internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean = true, onThemeChange: (Boolean) -> Unit = {}) {
+internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean = true, onThemeChange: (Boolean) -> Unit = {}, onOpen: (Long, String) -> Unit = { _, _ -> }) {
     val state by viewModel.state.collectAsState()
     var editingId by rememberSaveable { mutableLongStateOf(0L) }
     var deletingId by rememberSaveable { mutableLongStateOf(0L) }
@@ -47,7 +48,7 @@ internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.collections, key = { it.id }) { collection ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(collection.name, modifier = Modifier.weight(1f).padding(vertical = 12.dp), style = MaterialTheme.typography.titleMedium)
+                    Text(collection.name, modifier = Modifier.weight(1f).clickable { onOpen(collection.id, collection.name) }.padding(vertical = 12.dp), style = MaterialTheme.typography.titleMedium)
                     IconButton(onClick = { editingId = collection.id; name = collection.name; viewModel.clearError(); dialogOpen = true }, enabled = !state.busy) {
                         Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit), tint = if (isDark) Color.White else Color.Black)
                     }

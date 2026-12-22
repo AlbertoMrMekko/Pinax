@@ -52,7 +52,7 @@ class CollectionsScreenTest {
         viewModel = CollectionsViewModel(PinaxRepository(database))
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(screenSize)) {
-                MaterialTheme { CollectionsScreen(checkNotNull(viewModel), isDark) { isDark = it } }
+                MaterialTheme { CollectionsScreen(checkNotNull(viewModel), isDark, onThemeChange = { isDark = it }) }
             }
         }
         waitForText("Crear colección")

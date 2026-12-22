@@ -13,6 +13,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.albertomrmekko.pinax.collections.CollectionsScreen
 import com.albertomrmekko.pinax.collections.CollectionsViewModel
+import com.albertomrmekko.pinax.tags.TagTypesViewModel
+import com.albertomrmekko.pinax.tags.PinaxNavigation
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -21,10 +23,11 @@ class MainActivity : ComponentActivity() {
         val container = (application as PinaxApplication).container
         val viewModel = ViewModelProvider(this, CollectionsViewModel.Factory(container.repository))[CollectionsViewModel::class.java]
         val themeViewModel = ViewModelProvider(this, ThemeViewModel.Factory(container.themeRepository))[ThemeViewModel::class.java]
+        val tagTypesViewModel = ViewModelProvider(this, TagTypesViewModel.Factory(container.repository))[TagTypesViewModel::class.java]
         setContent {
             val isDark by themeViewModel.isDark.collectAsState()
             MaterialTheme(colorScheme = if (isDark) darkColorScheme() else lightColorScheme()) {
-                Surface { CollectionsScreen(viewModel, isDark, themeViewModel::setDark) }
+                Surface { PinaxNavigation(viewModel, tagTypesViewModel, isDark) { themeViewModel.setDark(it) } }
             }
         }
     }
