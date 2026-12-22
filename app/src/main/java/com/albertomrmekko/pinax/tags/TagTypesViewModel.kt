@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 internal data class TypeRow(val type: TagTypeEntity, val tags: List<TagEntity>)
 internal data class TagDraft(val id: Long?, val name: String, val color: String)
 internal enum class ItemError { INVALID_NAME, DUPLICATE_NAME, OPERATION_FAILED }
-internal data class TagTypesState(val collectionId: Long = 0, val rows: List<TypeRow> = emptyList(), val items: List<ItemEntity> = emptyList(), val editing: Long? = null, val name: String = "", val tags: List<TagDraft> = emptyList(), val loading: Boolean = true, val busy: Boolean = false, val error: Boolean = false, val itemName: String = "", val itemError: ItemError? = null)
+internal data class TagTypesState(val collectionId: Long = 0, val rows: List<TypeRow> = emptyList(), val sortDraft: List<TypeRow> = emptyList(), val sortError: Boolean = false, val items: List<ItemEntity> = emptyList(), val assignments: List<ItemTagEntity> = emptyList(), val itemDraftAssignments: Map<Long, Long> = emptyMap(), val editing: Long? = null, val name: String = "", val tags: List<TagDraft> = emptyList(), val loading: Boolean = true, val busy: Boolean = false, val error: Boolean = false, val itemName: String = "", val itemError: ItemError? = null)
 
 internal class TagTypesViewModel(private val repository: PinaxRepository) : ViewModel() {
     private val mutable = MutableStateFlow(TagTypesState())
@@ -30,8 +30,9 @@ internal class TagTypesViewModel(private val repository: PinaxRepository) : View
             Log.d("TagTypesViewModel", "Loading collection data")
             val rows = repository.types(id).map { TypeRow(it, repository.tags(it.id)) }
             val items = repository.items(id)
+            val assignments = repository.assignments(id)
             if (mutable.value.collectionId != id) return@launch
-            mutable.update { it.copy(rows = rows, items = items, loading = false, error = false) }
+            mutable.update { it.copy(rows = rows, items = items, assignments = assignments, loading = false, error = false) }
             Log.d("TagTypesViewModel", "Collection data loaded")
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { Log.e("TagTypesViewModel", "Failed to load collection data"); if (mutable.value.collectionId == id) mutable.update { it.copy(loading = false, error = true) } }
@@ -43,7 +44,43 @@ internal class TagTypesViewModel(private val repository: PinaxRepository) : View
     fun addTag() { mutable.update { it.copy(tags = it.tags + TagDraft(null, "", TagColor.YELLOW.name), error = false) } }
     fun updateTag(index: Int, tag: TagDraft) { mutable.update { it.copy(tags = it.tags.toMutableList().apply { set(index, tag) }, error = false) } }
     fun removeTag(index: Int) { mutable.update { it.copy(tags = it.tags.filterIndexed { i, _ -> i != index }, error = false) } }
-    fun startItem() { mutable.update { it.copy(itemName = "", itemError = null) } }
+    fun startSort() { mutable.update { it.copy(sortDraft = it.rows, sortError = false) } }
+    fun moveSortType(typeId: Long, direction: Int) {
+        mutable.update { state ->
+            if (state.busy) state else state.copy(sortDraft = state.sortDraft.moveOne(state.sortDraft.indexOfFirst { it.type.id == typeId }, direction))
+        }
+    }
+    fun moveSortTag(typeId: Long, tagId: Long, direction: Int) {
+        mutable.update { state ->
+            if (state.busy) state else state.copy(sortDraft = state.sortDraft.map { row ->
+                if (row.type.id != typeId) row else row.copy(tags = row.tags.moveOne(row.tags.indexOfFirst { it.id == tagId }, direction))
+            })
+        }
+    }
+    fun saveSort(done: () -> Unit) {
+        val snapshot = mutable.value
+        if (snapshot.busy || snapshot.loading) return
+        mutable.update { it.copy(busy = true, sortError = false) }
+        viewModelScope.launch {
+            try {
+                Log.d("TagTypesViewModel", "Saving sort order")
+                repository.saveSortOrder(snapshot.collectionId, snapshot.sortDraft.map { it.type.id }, snapshot.sortDraft.associate { it.type.id to it.tags.map { tag -> tag.id } })
+                val rows = repository.types(snapshot.collectionId).map { TypeRow(it, repository.tags(it.id)) }
+                val items = repository.items(snapshot.collectionId)
+                mutable.update { it.copy(rows = rows, items = items, busy = false) }
+                Log.d("TagTypesViewModel", "Sort order saved")
+                done()
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { Log.e("TagTypesViewModel", "Failed to save sort order"); mutable.update { it.copy(busy = false, sortError = true) } }
+        }
+    }
+    fun startItem() { mutable.update { it.copy(itemName = "", itemDraftAssignments = emptyMap(), itemError = null) } }
+    fun selectDraftTag(typeId: Long, tagId: Long?) {
+        mutable.update { state ->
+            if (state.busy || state.rows.none { it.type.id == typeId && (tagId == null || it.tags.any { tag -> tag.id == tagId }) }) state
+            else state.copy(itemDraftAssignments = if (tagId == null) state.itemDraftAssignments - typeId else state.itemDraftAssignments + (typeId to tagId), itemError = null)
+        }
+    }
     fun clearItemError() { mutable.update { it.copy(itemError = null) } }
     fun setItemName(name: String) { mutable.update { it.copy(itemName = name, itemError = null) } }
     fun createItem(done: () -> Unit) {
@@ -57,14 +94,32 @@ internal class TagTypesViewModel(private val repository: PinaxRepository) : View
         viewModelScope.launch {
             try {
                 Log.d("TagTypesViewModel", "Creating item")
-                repository.createItem(snapshot.collectionId, snapshot.itemName, emptyList())
+                repository.createItem(snapshot.collectionId, snapshot.itemName, snapshot.itemDraftAssignments.values.toList())
                 val items = repository.items(snapshot.collectionId)
-                mutable.update { it.copy(items = items, busy = false) }
+                val assignments = repository.assignments(snapshot.collectionId)
+                mutable.update { it.copy(items = items, assignments = assignments, busy = false) }
                 Log.d("TagTypesViewModel", "Item created")
                 done()
             } catch (e: CancellationException) { throw e }
             catch (_: IllegalArgumentException) { mutable.update { it.copy(busy = false, itemError = ItemError.DUPLICATE_NAME) } }
             catch (_: Exception) { Log.e("TagTypesViewModel", "Failed to create item"); mutable.update { it.copy(busy = false, itemError = ItemError.OPERATION_FAILED) } }
+        }
+    }
+    fun selectItemTag(itemId: Long, typeId: Long, tagId: Long?) {
+        val snapshot = mutable.value
+        if (snapshot.busy || snapshot.items.none { it.id == itemId } || snapshot.rows.none { it.type.id == typeId && (tagId == null || it.tags.any { tag -> tag.id == tagId }) }) return
+        if (snapshot.assignments.firstOrNull { it.itemId == itemId && it.tagTypeId == typeId }?.tagId == tagId) return
+        mutable.update { it.copy(busy = true, itemError = null) }
+        viewModelScope.launch {
+            try {
+                Log.d("TagTypesViewModel", "Updating item assignment")
+                repository.setAssignment(itemId, typeId, tagId)
+                val items = repository.items(snapshot.collectionId)
+                val assignments = repository.assignments(snapshot.collectionId)
+                mutable.update { it.copy(items = items, assignments = assignments, busy = false) }
+                Log.d("TagTypesViewModel", "Item assignment updated")
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { Log.e("TagTypesViewModel", "Failed to update item assignment"); mutable.update { it.copy(busy = false, itemError = ItemError.OPERATION_FAILED) } }
         }
     }
     fun deleteItem(id: Long, done: () -> Unit) {
@@ -77,7 +132,8 @@ internal class TagTypesViewModel(private val repository: PinaxRepository) : View
                 requireNotNull(item)
                 repository.deleteItem(id)
                 val items = repository.items(mutable.value.collectionId)
-                mutable.update { it.copy(items = items, busy = false) }
+                val assignments = repository.assignments(mutable.value.collectionId)
+                mutable.update { it.copy(items = items, assignments = assignments, busy = false) }
                 Log.d("TagTypesViewModel", "Item deleted")
                 done()
             } catch (e: CancellationException) { throw e }
@@ -95,7 +151,8 @@ internal class TagTypesViewModel(private val repository: PinaxRepository) : View
                 else repository.editType(snapshot.editing, snapshot.name, snapshot.tags.map { EditedTag(it.id, it.name, it.color) })
                 val rows = repository.types(snapshot.collectionId).map { TypeRow(it, repository.tags(it.id)) }
                 val items = repository.items(snapshot.collectionId)
-                mutable.update { it.copy(rows = rows, items = items, busy = false) }
+                val assignments = repository.assignments(snapshot.collectionId)
+                mutable.update { it.copy(rows = rows, items = items, assignments = assignments, busy = false) }
                 Log.d("TagTypesViewModel", "Tag type saved")
                 done()
             } catch (e: CancellationException) { throw e }
@@ -111,7 +168,8 @@ internal class TagTypesViewModel(private val repository: PinaxRepository) : View
                 repository.deleteType(id)
                 val rows = repository.types(mutable.value.collectionId).map { TypeRow(it, repository.tags(it.id)) }
                 val items = repository.items(mutable.value.collectionId)
-                mutable.update { it.copy(rows = rows, items = items, busy = false) }
+                val assignments = repository.assignments(mutable.value.collectionId)
+                mutable.update { it.copy(rows = rows, items = items, assignments = assignments, busy = false) }
                 Log.d("TagTypesViewModel", "Tag type deleted")
                 done()
             } catch (e: CancellationException) { throw e }
@@ -126,4 +184,9 @@ internal class TagTypesViewModel(private val repository: PinaxRepository) : View
             return TagTypesViewModel(repository) as T
         }
     }
+}
+
+private fun <T> List<T>.moveOne(index: Int, direction: Int): List<T> {
+    if (index !in indices || direction !in listOf(-1, 1) || index + direction !in indices) return this
+    return toMutableList().apply { add(index + direction, removeAt(index)) }
 }

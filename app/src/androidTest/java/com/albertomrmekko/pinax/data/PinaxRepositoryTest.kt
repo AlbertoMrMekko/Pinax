@@ -282,4 +282,91 @@ class PinaxRepositoryTest {
         withTimeout(5000) { model.state.first { !it.busy && it.items.isEmpty() } }
         assertTrue(repository.items(collection).isEmpty())
     }
+
+    @Test fun itemAssignmentsAreDraftedCreatedChangedRemovedAndReordered() = runBlocking {
+        val collection = repository.createCollection("Colección")
+        val type = repository.createType(collection, "Estado", listOf(NewTag("Primera", "BLUE"), NewTag("Segunda", "RED")))
+        val tags = repository.tags(type)
+        val otherType = repository.createType(collection, "Clase", listOf(NewTag("Otra", "GREEN")))
+        val otherTag = repository.tags(otherType).single()
+        val existing = repository.createItem(collection, "Existente", listOf(tags[1].id))
+        val model = withContext(Dispatchers.Main) { TagTypesViewModel(repository).also { it.open(collection) } }
+        withTimeout(5000) { model.state.first { !it.loading } }
+        withContext(Dispatchers.Main) {
+            model.startItem()
+            model.selectDraftTag(type, tags[0].id)
+            model.selectDraftTag(otherType, otherTag.id)
+        }
+        assertEquals(1, repository.assignments(collection).size)
+        withContext(Dispatchers.Main) { model.startItem() }
+        assertTrue(model.state.value.itemDraftAssignments.isEmpty())
+        withContext(Dispatchers.Main) {
+            model.setItemName("Nuevo")
+            model.selectDraftTag(type, tags[0].id)
+            model.selectDraftTag(otherType, otherTag.id)
+            model.createItem {}
+        }
+        val created = withTimeout(5000) { model.state.first { !it.busy && it.items.size == 2 } }.items.first { it.id != existing }
+        assertEquals(listOf(created.id, existing), repository.items(collection).map { it.id })
+        assertEquals(setOf(tags[0].id, otherTag.id), repository.assignments(collection).filter { it.itemId == created.id }.map { it.tagId }.toSet())
+        withContext(Dispatchers.Main) { model.selectItemTag(created.id, type, tags[1].id) }
+        withTimeout(5000) { model.state.first { !it.busy && it.assignments.any { a -> a.itemId == created.id && a.tagId == tags[1].id } } }
+        assertEquals(tags[1].id, repository.assignments(collection).single { it.itemId == created.id && it.tagTypeId == type }.tagId)
+        withContext(Dispatchers.Main) { model.selectItemTag(created.id, type, null) }
+        withTimeout(5000) { model.state.first { !it.busy && it.assignments.none { a -> a.itemId == created.id && a.tagTypeId == type } } }
+        assertEquals(listOf(existing, created.id), repository.items(collection).map { it.id })
+        val reopened = withContext(Dispatchers.Main) { TagTypesViewModel(repository).also { it.open(collection) } }
+        val loaded = withTimeout(5000) { reopened.state.first { !it.loading } }
+        assertEquals(listOf(otherTag.id), loaded.assignments.filter { it.itemId == created.id }.map { it.tagId })
+        assertTrue(runCatching { repository.createItem(collection, "Inválido", listOf(tags[0].id, tags[1].id)) }.isFailure)
+        assertEquals(2, repository.items(collection).size)
+    }
+
+    @Test fun sortDraftCanBeDiscardedAndSavedWithAllPrioritiesAndPositions() = runBlocking {
+        val collection = repository.createCollection("Colección")
+        val first = repository.createType(collection, "Estado", listOf(NewTag("Pendiente", "BLUE"), NewTag("Vista", "GREEN")))
+        val second = repository.createType(collection, "Clase", listOf(NewTag("Película", "RED")))
+        val tags = repository.tags(first)
+        val secondTag = repository.tags(second).single()
+        val firstItem = repository.createItem(collection, "Primero", listOf(tags[0].id))
+        val secondItem = repository.createItem(collection, "Segundo", listOf(tags[1].id, secondTag.id))
+        val noTags = repository.createItem(collection, "Sin etiquetas", emptyList())
+        val model = withContext(Dispatchers.Main) { TagTypesViewModel(repository).also { it.open(collection) } }
+        withTimeout(5000) { model.state.first { !it.loading } }
+        withContext(Dispatchers.Main) { model.startSort(); model.moveSortType(second, -1); model.moveSortTag(first, tags[1].id, -1) }
+        assertEquals(listOf(first, second), repository.types(collection).map { it.id })
+        assertEquals(tags.map { it.id }, repository.tags(first).map { it.id })
+        withContext(Dispatchers.Main) { model.startSort() }
+        assertEquals(listOf(first, second), model.state.value.sortDraft.map { it.type.id })
+        withContext(Dispatchers.Main) { model.moveSortType(second, -1); model.moveSortTag(first, tags[1].id, -1) }
+        val saved = CompletableDeferred<Unit>()
+        withContext(Dispatchers.Main) { model.saveSort { saved.complete(Unit) } }
+        withTimeout(5000) { saved.await() }
+        assertEquals(listOf(second, first), repository.types(collection).map { it.id })
+        assertEquals(tags.map { it.id }.reversed(), repository.tags(first).map { it.id })
+        assertEquals(listOf(1L, 2L), repository.types(collection).map { it.priorityOrder })
+        assertEquals(listOf(1L, 2L), repository.tags(first).map { it.priorityOrder })
+        assertEquals(listOf(secondItem, firstItem, noTags), repository.items(collection).map { it.id })
+        assertEquals(listOf(1L, 2L, 3L), repository.items(collection).map { it.position })
+        val reopened = withContext(Dispatchers.Main) { TagTypesViewModel(repository).also { it.open(collection) } }
+        val loaded = withTimeout(5000) { reopened.state.first { !it.loading } }
+        assertEquals(listOf(second, first), loaded.rows.map { it.type.id })
+        assertEquals(tags.map { it.id }.reversed(), loaded.rows.single { it.type.id == first }.tags.map { it.id })
+    }
+
+    @Test fun sortSaveRollsBackAllPrioritiesIfPositionUpdateFails() = runBlocking {
+        val collection = repository.createCollection("Colección")
+        val first = repository.createType(collection, "Primero", listOf(NewTag("A", "BLUE"), NewTag("B", "RED")))
+        val second = repository.createType(collection, "Segundo", listOf(NewTag("C", "GREEN")))
+        val firstTags = repository.tags(first)
+        val secondTags = repository.tags(second)
+        repository.createItem(collection, "Elemento", listOf(firstTags.first().id))
+        val originalItems = repository.items(collection)
+        db.useWriterConnection { it.executeSQL("CREATE TRIGGER fail_sort BEFORE UPDATE OF position ON items BEGIN SELECT RAISE(ABORT, 'forced failure'); END") }
+        val result = runCatching { repository.saveSortOrder(collection, listOf(second, first), mapOf(first to firstTags.map { it.id }.reversed(), second to secondTags.map { it.id })) }
+        assertTrue(result.isFailure)
+        assertEquals(listOf(first, second), repository.types(collection).map { it.id })
+        assertEquals(firstTags, repository.tags(first))
+        assertEquals(originalItems, repository.items(collection))
+    }
 }

@@ -120,6 +120,27 @@ internal class PinaxRepository(private val database: PinaxDatabase) : Collection
 
     suspend fun deleteItem(id: Long) = database.withWriteTransaction { dao.deleteItem(id) }
 
+    suspend fun saveSortOrder(collectionId: Long, orderedTypeIds: List<Long>, orderedTagIds: Map<Long, List<Long>>) = database.withWriteTransaction {
+        requireNotNull(dao.collection(collectionId))
+        val types = dao.types(collectionId)
+        val typeById = types.associateBy { it.id }
+        require(orderedTypeIds.size == types.size && orderedTypeIds.toSet() == typeById.keys)
+        require(orderedTagIds.keys == typeById.keys)
+        val tagsByType = types.associate { type -> type.id to dao.tags(type.id).associateBy { it.id } }
+        orderedTypeIds.forEach { typeId ->
+            val ids = orderedTagIds.getValue(typeId)
+            val tags = tagsByType.getValue(typeId)
+            require(ids.size == tags.size && ids.toSet() == tags.keys)
+        }
+        orderedTypeIds.forEachIndexed { index, typeId ->
+            dao.updateType(typeById.getValue(typeId).copy(priorityOrder = index.toLong() + 1))
+            orderedTagIds.getValue(typeId).forEachIndexed { tagIndex, tagId ->
+                dao.updateTag(tagsByType.getValue(typeId).getValue(tagId).copy(priorityOrder = tagIndex.toLong() + 1))
+            }
+        }
+        reorderItems(collectionId)
+    }
+
     suspend fun reorderTypes(collectionId: Long, orderedIds: List<Long>) = database.withWriteTransaction {
         val types = dao.types(collectionId)
         require(orderedIds.size == types.size && orderedIds.toSet() == types.map { it.id }.toSet())

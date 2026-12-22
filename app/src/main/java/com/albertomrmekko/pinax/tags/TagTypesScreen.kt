@@ -2,6 +2,8 @@ package com.albertomrmekko.pinax.tags
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -27,7 +29,7 @@ internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesVi
     val state by tags.state.collectAsState()
     LaunchedEffect(collectionId) {
         if (collectionId != 0L && state.collectionId != collectionId) {
-            if (backStack.lastOrNull() == "editor") backStack.removeAt(backStack.lastIndex)
+            if (backStack.lastOrNull() in listOf("editor", "sort")) backStack.removeAt(backStack.lastIndex)
             tags.open(collectionId)
         }
     }
@@ -37,23 +39,25 @@ internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesVi
         NavEntry(key) {
             when (key) {
                 "collections" -> CollectionsScreen(collections, isDark, onThemeChange) { id, name -> title = name; collectionId = id; tags.open(id); backStack.add("items") }
-                "items" -> CollectionEntryScreen(title, state, onBack = { back() }, onTypes = { backStack.add("types") }, onCreateItem = { tags.startItem(); backStack.add("item_create") }, onOpenItem = { tags.clearItemError(); selectedItemId = it; backStack.add("item_detail") })
-                "item_create" -> ItemCreateScreen(state, tags, onBack = { tags.clearItemError(); back() }, onSave = { tags.createItem { back() } })
-                "item_detail" -> ItemDetailScreen(state, selectedItemId, onBack = { back() }, onDelete = { tags.deleteItem(selectedItemId) { back() } })
+                "items" -> CollectionEntryScreen(title, state, onBack = { back() }, onTypes = { backStack.add("types") }, onSort = { tags.startSort(); backStack.add("sort") }, onCreateItem = { tags.startItem(); backStack.add("item_create") }, onOpenItem = { tags.clearItemError(); selectedItemId = it; backStack.add("item_detail") })
+                "item_create" -> ItemCreateScreen(state, tags, isDark, onBack = { tags.clearItemError(); back() }, onSave = { tags.createItem { back() } })
+                "item_detail" -> ItemDetailScreen(state, selectedItemId, isDark, onBack = { back() }, onSelect = { typeId, tagId -> tags.selectItemTag(selectedItemId, typeId, tagId) }, onDelete = { tags.deleteItem(selectedItemId) { back() } })
                 "types" -> TagTypesList(state, isDark, onBack = { back() }, onCreate = { tags.edit(null); backStack.add("editor") }, onEdit = { tags.edit(it); backStack.add("editor") }, onDelete = tags::delete)
                 "editor" -> TagTypeEditor(state, isDark, tags, onBack = { back() }, onSave = { tags.save { back() } })
+                "sort" -> SortScreen(state, tags, isDark, onBack = { back() }, onSave = { tags.saveSort { back() } })
             }
         }
     })
 }
 
 @Composable
-private fun CollectionEntryScreen(title: String, state: TagTypesState, onBack: () -> Unit, onTypes: () -> Unit, onCreateItem: () -> Unit, onOpenItem: (Long) -> Unit) {
+private fun CollectionEntryScreen(title: String, state: TagTypesState, onBack: () -> Unit, onTypes: () -> Unit, onSort: () -> Unit, onCreateItem: () -> Unit, onOpenItem: (Long) -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = onBack) { Text("Volver") }
         Text(title, style = MaterialTheme.typography.headlineMedium)
         Button(onClick = onCreateItem, enabled = !state.loading && !state.busy) { Text("Crear elemento") }
         Button(onClick = onTypes) { Text("Tipos de etiquetas") }
+        Button(onClick = onSort, enabled = !state.loading && !state.busy && !state.error) { Text("Configurar ordenación") }
         if (state.loading) CircularProgressIndicator()
         else if (state.error) Text("No se ha podido cargar la colección.", color = MaterialTheme.colorScheme.error)
         else if (state.items.isEmpty()) Text("Todavía no hay elementos.")
@@ -62,11 +66,14 @@ private fun CollectionEntryScreen(title: String, state: TagTypesState, onBack: (
 }
 
 @Composable
-private fun ItemCreateScreen(state: TagTypesState, viewModel: TagTypesViewModel, onBack: () -> Unit, onSave: () -> Unit) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun ItemCreateScreen(state: TagTypesState, viewModel: TagTypesViewModel, isDark: Boolean, onBack: () -> Unit, onSave: () -> Unit) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = onBack, enabled = !state.busy) { Text("Volver") }
         Text("Crear elemento", style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(value = state.itemName, onValueChange = viewModel::setItemName, label = { Text("Nombre del elemento") }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = state.itemError != null)
+        state.rows.forEach { row ->
+            ItemTagSelector(row, state.itemDraftAssignments[row.type.id], isDark, !state.busy) { viewModel.selectDraftTag(row.type.id, it) }
+        }
         state.itemError?.let { ItemErrorText(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onSave, enabled = !state.busy) { Text("Guardar") }
@@ -76,15 +83,20 @@ private fun ItemCreateScreen(state: TagTypesState, viewModel: TagTypesViewModel,
 }
 
 @Composable
-private fun ItemDetailScreen(state: TagTypesState, itemId: Long, onBack: () -> Unit, onDelete: () -> Unit) {
+private fun ItemDetailScreen(state: TagTypesState, itemId: Long, isDark: Boolean, onBack: () -> Unit, onSelect: (Long, Long?) -> Unit, onDelete: () -> Unit) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     val item = state.items.firstOrNull { it.id == itemId }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = onBack, enabled = !state.busy) { Text("Volver") }
         if (state.loading) CircularProgressIndicator()
         else if (item == null) Text("No se ha encontrado el elemento.")
         else {
             Text(item.name, style = MaterialTheme.typography.headlineMedium)
+            state.rows.forEach { row ->
+                val selected = state.assignments.firstOrNull { it.itemId == itemId && it.tagTypeId == row.type.id }?.tagId
+                ItemTagSelector(row, selected, isDark, !state.busy) { onSelect(row.type.id, it) }
+            }
+            if (!confirming) state.itemError?.let { ItemErrorText(it) }
             Button(onClick = { confirming = true }, enabled = !state.busy) { Text("Eliminar elemento") }
         }
     }
@@ -95,6 +107,26 @@ private fun ItemDetailScreen(state: TagTypesState, itemId: Long, onBack: () -> U
         confirmButton = { TextButton(onClick = onDelete, enabled = !state.busy) { Text("Eliminar") } },
         dismissButton = { TextButton(onClick = { confirming = false }, enabled = !state.busy) { Text("Cancelar") } },
     )
+}
+
+@Composable
+private fun ItemTagSelector(row: TypeRow, selected: Long?, isDark: Boolean, enabled: Boolean, onSelect: (Long?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Column {
+        Text(row.type.name, style = MaterialTheme.typography.titleMedium)
+        Box {
+            OutlinedButton(onClick = { expanded = true }, enabled = enabled) {
+                row.tags.firstOrNull { it.id == selected }?.let { TagSwatch(it.color, isDark) }
+                Text(row.tags.firstOrNull { it.id == selected }?.name ?: "No seleccionada")
+            }
+            DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
+                DropdownMenuItem(text = { Text("No seleccionada") }, onClick = { expanded = false; onSelect(null) })
+                row.tags.forEach { tag ->
+                    DropdownMenuItem(text = { Row { TagSwatch(tag.color, isDark); Text(tag.name) } }, onClick = { expanded = false; onSelect(tag.id) })
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -168,7 +200,7 @@ private fun ColorSelector(selected: String, isDark: Boolean, onSelect: (String) 
 }
 
 @Composable
-private fun TagSwatch(key: String, isDark: Boolean) {
+internal fun TagSwatch(key: String, isDark: Boolean) {
     val color = TagColor.entries.firstOrNull { it.name == key } ?: return
     val rgb = if (isDark) color.darkRgb else color.lightRgb
     Box(Modifier.padding(4.dp).size(18.dp).background(Color(0xFF000000L or rgb), CircleShape))
