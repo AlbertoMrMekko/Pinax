@@ -19,6 +19,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.albertomrmekko.pinax.collections.CollectionsScreen
 import com.albertomrmekko.pinax.collections.CollectionsViewModel
 import com.albertomrmekko.pinax.data.TagColor
+import com.albertomrmekko.pinax.data.TagFilter
 
 @Composable
 internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesViewModel, isDark: Boolean, onThemeChange: (Boolean) -> Unit) {
@@ -34,12 +35,16 @@ internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesVi
         }
     }
     // Completion callbacks can run before Compose observes the latest state.
-    fun back() { popBackStack(backStack, tags.state.value.busy) }
+    fun back() {
+        if (tags.state.value.busy) return
+        if (backStack.lastOrNull() == "items") tags.clearSearchAndFilters()
+        popBackStack(backStack, false)
+    }
     NavDisplay(backStack = backStack, onBack = { back() }, entryProvider = { key ->
         NavEntry(key) {
             when (key) {
                 "collections" -> CollectionsScreen(collections, isDark, onThemeChange) { id, name -> title = name; collectionId = id; tags.open(id); backStack.add("items") }
-                "items" -> CollectionEntryScreen(title, state, onBack = { back() }, onTypes = { backStack.add("types") }, onSort = { tags.startSort(); backStack.add("sort") }, onCreateItem = { tags.startItem(); backStack.add("item_create") }, onOpenItem = { tags.clearItemError(); selectedItemId = it; backStack.add("item_detail") })
+                "items" -> CollectionEntryScreen(title, state, tags, isDark, onBack = { back() }, onTypes = { tags.clearSearchAndFilters(); backStack.add("types") }, onSort = { tags.clearSearchAndFilters(); tags.startSort(); backStack.add("sort") }, onCreateItem = { tags.clearSearchAndFilters(); tags.startItem(); backStack.add("item_create") }, onOpenItem = { tags.clearItemError(); selectedItemId = it; backStack.add("item_detail") })
                 "item_create" -> ItemCreateScreen(state, tags, isDark, onBack = { tags.clearItemError(); back() }, onSave = { tags.createItem { back() } })
                 "item_detail" -> ItemDetailScreen(state, selectedItemId, isDark, onBack = { back() }, onSelect = { typeId, tagId -> tags.selectItemTag(selectedItemId, typeId, tagId) }, onDelete = { tags.deleteItem(selectedItemId) { back() } })
                 "types" -> TagTypesList(state, isDark, onBack = { back() }, onCreate = { tags.edit(null); backStack.add("editor") }, onEdit = { tags.edit(it); backStack.add("editor") }, onDelete = tags::delete)
@@ -51,18 +56,63 @@ internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesVi
 }
 
 @Composable
-private fun CollectionEntryScreen(title: String, state: TagTypesState, onBack: () -> Unit, onTypes: () -> Unit, onSort: () -> Unit, onCreateItem: () -> Unit, onOpenItem: (Long) -> Unit) {
+private fun CollectionEntryScreen(title: String, state: TagTypesState, viewModel: TagTypesViewModel, isDark: Boolean, onBack: () -> Unit, onTypes: () -> Unit, onSort: () -> Unit, onCreateItem: () -> Unit, onOpenItem: (Long) -> Unit) {
+    val visibleItems = state.visibleItems
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = onBack) { Text("Volver") }
         Text(title, style = MaterialTheme.typography.headlineMedium)
+        OutlinedTextField(value = state.search, onValueChange = viewModel::setSearch, label = { Text("Buscar elemento") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = viewModel::openFilters, enabled = !state.loading && !state.error) { Text("Filtros") }
+            if (state.hasActiveCriteria) TextButton(onClick = viewModel::clearSearchAndFilters) { Text("Limpiar") }
+        }
         Button(onClick = onCreateItem, enabled = !state.loading && !state.busy) { Text("Crear elemento") }
         Button(onClick = onTypes) { Text("Tipos de etiquetas") }
         Button(onClick = onSort, enabled = !state.loading && !state.busy && !state.error) { Text("Configurar ordenación") }
         if (state.loading) CircularProgressIndicator()
         else if (state.error) Text("No se ha podido cargar la colección.", color = MaterialTheme.colorScheme.error)
-        else if (state.items.isEmpty()) Text("Todavía no hay elementos.")
-        else LazyColumn { items(state.items.size) { index -> val item = state.items[index]; Text(item.name, modifier = Modifier.fillMaxWidth().clickable { onOpenItem(item.id) }.padding(vertical = 12.dp)) } }
+        else if (state.items.isEmpty() && !state.hasActiveCriteria) Text("Todavía no hay elementos.")
+        else if (visibleItems.isEmpty()) Text("No hay elementos que coincidan con la búsqueda y los filtros.")
+        else LazyColumn { items(visibleItems.size) { index -> val item = visibleItems[index]; Text(item.name, modifier = Modifier.fillMaxWidth().clickable { onOpenItem(item.id) }.padding(vertical = 12.dp)) } }
     }
+    if (state.filterPanelOpen) FilterPanel(state, viewModel, isDark)
+}
+
+@Composable
+private fun FilterPanel(state: TagTypesState, viewModel: TagTypesViewModel, isDark: Boolean) {
+    AlertDialog(
+        onDismissRequest = viewModel::cancelFilters,
+        title = { Text("Filtros") },
+        text = {
+            Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (state.rows.isEmpty()) Text("Esta colección no tiene tipos de etiquetas.")
+                state.rows.forEach { row ->
+                    var expanded by remember(row.type.id) { mutableStateOf(false) }
+                    val filter = state.filterDraft[row.type.id]
+                    val selected = when (filter) {
+                        null -> "Todas"
+                        TagFilter.Untagged -> "Sin etiqueta"
+                        is TagFilter.Tagged -> row.tags.firstOrNull { it.id == filter.tagId }?.name ?: "Todas"
+                    }
+                    Column {
+                        Text(row.type.name, style = MaterialTheme.typography.titleMedium)
+                        Box {
+                            OutlinedButton(onClick = { expanded = true }) { Text(selected) }
+                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                DropdownMenuItem(text = { Text("Todas") }, onClick = { viewModel.selectFilter(row.type.id, null); expanded = false })
+                                DropdownMenuItem(text = { Text("Sin etiqueta") }, onClick = { viewModel.selectFilter(row.type.id, TagFilter.Untagged); expanded = false })
+                                row.tags.forEach { tag ->
+                                    DropdownMenuItem(text = { Row { TagSwatch(tag.color, isDark); Text(tag.name) } }, onClick = { viewModel.selectFilter(row.type.id, TagFilter.Tagged(tag.id)); expanded = false })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = viewModel::applyFilters) { Text("Aplicar") } },
+        dismissButton = { TextButton(onClick = viewModel::cancelFilters) { Text("Cancelar") } },
+    )
 }
 
 @Composable

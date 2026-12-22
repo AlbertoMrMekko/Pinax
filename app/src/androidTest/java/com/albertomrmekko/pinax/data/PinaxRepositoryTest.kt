@@ -369,4 +369,45 @@ class PinaxRepositoryTest {
         assertEquals(firstTags, repository.tags(first))
         assertEquals(originalItems, repository.items(collection))
     }
+
+    @Test fun searchAndFiltersFollowDraftApplicationAndDetailUpdates() = runBlocking {
+        val collection = repository.createCollection("Colección")
+        val type = repository.createType(collection, "Estado", listOf(NewTag("Vista", "BLUE"), NewTag("Pendiente", "RED")))
+        val tags = repository.tags(type)
+        val matching = repository.createItem(collection, "Canción de año", listOf(tags[0].id))
+        val other = repository.createItem(collection, "Canción de ano", listOf(tags[1].id))
+        val model = withContext(Dispatchers.Main) { TagTypesViewModel(repository).also { it.open(collection) } }
+        withTimeout(5000) { model.state.first { !it.loading } }
+        withContext(Dispatchers.Main) {
+            model.setSearch("cancion")
+            model.openFilters()
+            model.selectFilter(type, TagFilter.Tagged(tags[0].id))
+        }
+        assertEquals(listOf(matching, other), model.state.value.visibleItems.map { it.id })
+        withContext(Dispatchers.Main) { model.cancelFilters() }
+        assertTrue(model.state.value.filters.isEmpty())
+        withContext(Dispatchers.Main) { model.openFilters(); model.selectFilter(type, TagFilter.Tagged(tags[0].id)); model.applyFilters() }
+        assertEquals(listOf(matching), model.state.value.visibleItems.map { it.id })
+        withContext(Dispatchers.Main) { model.openFilters() }
+        assertEquals(TagFilter.Tagged(tags[0].id), model.state.value.filterDraft[type])
+        withContext(Dispatchers.Main) { model.selectFilter(type, TagFilter.Untagged); model.cancelFilters(); model.openFilters() }
+        assertEquals(TagFilter.Tagged(tags[0].id), model.state.value.filterDraft[type])
+        withContext(Dispatchers.Main) { model.applyFilters(); model.openFilters() }
+        assertEquals(TagFilter.Tagged(tags[0].id), model.state.value.filterDraft[type])
+        withContext(Dispatchers.Main) { model.selectFilter(type, TagFilter.Untagged); model.applyFilters(); model.openFilters() }
+        assertEquals(TagFilter.Untagged, model.state.value.filterDraft[type])
+        withContext(Dispatchers.Main) { model.selectFilter(type, TagFilter.Tagged(tags[0].id)); model.applyFilters() }
+        withContext(Dispatchers.Main) { model.cancelFilters(); model.selectItemTag(matching, type, tags[1].id) }
+        val changed = withTimeout(5000) { model.state.first { !it.busy && it.assignments.any { a -> a.itemId == matching && a.tagId == tags[1].id } } }
+        assertEquals("cancion", changed.search)
+        assertEquals(TagFilter.Tagged(tags[0].id), changed.filters[type])
+        assertTrue(changed.visibleItems.isEmpty())
+        withContext(Dispatchers.Main) { model.clearSearchAndFilters() }
+        assertEquals("", model.state.value.search)
+        assertTrue(model.state.value.filters.isEmpty())
+        assertEquals(repository.items(collection).map { it.id }, model.state.value.visibleItems.map { it.id })
+        withContext(Dispatchers.Main) { model.setSearch("año"); model.open(collection) }
+        withTimeout(5000) { model.state.first { !it.loading } }
+        assertFalse(model.state.value.hasActiveCriteria)
+    }
 }

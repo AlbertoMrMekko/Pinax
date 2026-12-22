@@ -377,7 +377,7 @@ Ejemplo: `Nombre contiene "Toy"` AND `Visualización = Vista` AND `Valoración =
 
 ### 7.3. Estado inicial
 
-Al abrir el panel de filtros, cada selector comienza en «Todas». La opción «Sin etiqueta» es distinta de «Todas».
+Cuando no hay filtros activos, cada selector comienza en «Todas». Al volver a abrir el panel, cada selector muestra el filtro activo de su tipo; las modificaciones solo se aplican al confirmar. La opción «Sin etiqueta» es distinta de «Todas».
 
 Los filtros no se guardan como vistas persistentes en el MVP.
 
@@ -490,7 +490,7 @@ La acción para acceder a la configuración de ordenación está ubicada en esta
 - Al pulsar el control de filtros se abre un panel independiente de filtros por etiquetas.
 - El panel contiene un selector para cada tipo de etiqueta.
 - Los valores disponibles en cada selector son «Todas», «Sin etiqueta» y todas las etiquetas de ese tipo.
-- El estado inicial es «Todas» para todos los tipos.
+- Si no hay filtros activos, el estado inicial es «Todas» para todos los tipos. Al abrir el panel con filtros activos, se muestran las selecciones aplicadas.
 - El usuario aplica los filtros mediante una acción explícita.
 - Los filtros elegidos se combinan mediante AND con el texto de búsqueda.
 - La ordenación se conserva sobre el resultado filtrado.
@@ -1533,6 +1533,8 @@ Si además se busca `Toy`, el resultado debe cumplir simultáneamente la coincid
 ### AC-FIL-07 — Una selección por tipo
 
 El panel no permite seleccionar simultáneamente dos etiquetas diferentes del mismo tipo.
+
+Al abrir el panel se muestran los filtros activos. Si no existen filtros activos, cada selector muestra «Todas». Cancelar conserva los filtros ya aplicados.
 
 ### AC-FIL-08 — Actualización de resultados al regresar del detalle
 

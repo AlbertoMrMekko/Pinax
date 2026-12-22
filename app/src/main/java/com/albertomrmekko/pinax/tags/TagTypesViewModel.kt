@@ -14,7 +14,10 @@ import kotlinx.coroutines.launch
 internal data class TypeRow(val type: TagTypeEntity, val tags: List<TagEntity>)
 internal data class TagDraft(val id: Long?, val name: String, val color: String)
 internal enum class ItemError { INVALID_NAME, DUPLICATE_NAME, OPERATION_FAILED }
-internal data class TagTypesState(val collectionId: Long = 0, val rows: List<TypeRow> = emptyList(), val sortDraft: List<TypeRow> = emptyList(), val sortError: Boolean = false, val items: List<ItemEntity> = emptyList(), val assignments: List<ItemTagEntity> = emptyList(), val itemDraftAssignments: Map<Long, Long> = emptyMap(), val editing: Long? = null, val name: String = "", val tags: List<TagDraft> = emptyList(), val loading: Boolean = true, val busy: Boolean = false, val error: Boolean = false, val itemName: String = "", val itemError: ItemError? = null)
+internal data class TagTypesState(val collectionId: Long = 0, val rows: List<TypeRow> = emptyList(), val sortDraft: List<TypeRow> = emptyList(), val sortError: Boolean = false, val items: List<ItemEntity> = emptyList(), val assignments: List<ItemTagEntity> = emptyList(), val search: String = "", val filters: Map<Long, TagFilter> = emptyMap(), val filterDraft: Map<Long, TagFilter> = emptyMap(), val filterPanelOpen: Boolean = false, val itemDraftAssignments: Map<Long, Long> = emptyMap(), val editing: Long? = null, val name: String = "", val tags: List<TagDraft> = emptyList(), val loading: Boolean = true, val busy: Boolean = false, val error: Boolean = false, val itemName: String = "", val itemError: ItemError? = null) {
+    val visibleItems: List<ItemEntity> get() = ItemFilters.apply(items, assignments, search, filters)
+    val hasActiveCriteria: Boolean get() = search.isNotEmpty() || filters.isNotEmpty()
+}
 
 internal class TagTypesViewModel(private val repository: PinaxRepository) : ViewModel() {
     private val mutable = MutableStateFlow(TagTypesState())
@@ -44,6 +47,24 @@ internal class TagTypesViewModel(private val repository: PinaxRepository) : View
     fun addTag() { mutable.update { it.copy(tags = it.tags + TagDraft(null, "", TagColor.YELLOW.name), error = false) } }
     fun updateTag(index: Int, tag: TagDraft) { mutable.update { it.copy(tags = it.tags.toMutableList().apply { set(index, tag) }, error = false) } }
     fun removeTag(index: Int) { mutable.update { it.copy(tags = it.tags.filterIndexed { i, _ -> i != index }, error = false) } }
+    fun setSearch(value: String) { mutable.update { it.copy(search = value) } }
+    fun openFilters() { mutable.update { it.copy(filterDraft = it.filters.toMap(), filterPanelOpen = true) } }
+    fun selectFilter(typeId: Long, filter: TagFilter?) {
+        mutable.update { state ->
+            val row = state.rows.firstOrNull { it.type.id == typeId }
+            if (row == null || (filter is TagFilter.Tagged && row.tags.none { it.id == filter.tagId })) state
+            else state.copy(filterDraft = if (filter == null) state.filterDraft - typeId else state.filterDraft + (typeId to filter))
+        }
+    }
+    fun applyFilters() {
+        Log.d("TagTypesViewModel", "Applying item filters")
+        mutable.update { it.copy(filters = it.filterDraft, filterPanelOpen = false) }
+    }
+    fun cancelFilters() { mutable.update { it.copy(filterDraft = emptyMap(), filterPanelOpen = false) } }
+    fun clearSearchAndFilters() {
+        Log.d("TagTypesViewModel", "Clearing item search and filters")
+        mutable.update { it.copy(search = "", filters = emptyMap(), filterDraft = emptyMap(), filterPanelOpen = false) }
+    }
     fun startSort() { mutable.update { it.copy(sortDraft = it.rows, sortError = false) } }
     fun moveSortType(typeId: Long, direction: Int) {
         mutable.update { state ->
