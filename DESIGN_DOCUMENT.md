@@ -158,7 +158,7 @@ La gestión CRUD de las etiquetas está integrada en la pantalla de creación y 
 - **FR-IO-01 — Exportar:** el usuario podrá exportar toda la información de clasificación de la aplicación a un archivo JSON. La preferencia visual (tema oscuro/claro) queda excluida.
 - **FR-IO-02 — Importar:** el usuario podrá importar un archivo JSON compatible.
 - **FR-IO-03 — Estado vacío:** si la aplicación no contiene datos, la importación podrá crear el estado a partir del archivo.
-- **FR-IO-04 — Sobrescritura:** si la aplicación ya contiene datos, se advertirá al usuario de que serán sustituidos y se solicitará confirmación antes de proceder.
+- **FR-IO-04 — Sobrescritura:** si la aplicación ya contiene datos, se advertirá al usuario de que la importación sustituirá todos los datos de clasificación actuales. Si cancela, se conservan; si confirma, se eliminan y se importan los nuevos en una misma transacción.
 - **FR-IO-05 — Archivo inválido:** un archivo inválido o incompatible se rechazará sin alterar los datos actuales.
 - **FR-IO-06 — Integridad:** la importación debe preservar las relaciones y la configuración de ordenación del archivo.
 - **FR-IO-07 — Portabilidad:** un archivo exportado debe poder importarse en otra instalación vacía de la aplicación.
@@ -819,7 +819,7 @@ Estos índices favorecen consultas y comprobaciones de integridad sin imponer un
 5. La configuración de ordenación se persistirá mediante `priority_order` en `tag_types` y `priority_order` en `tags`. No se creará una tabla `OrderConfiguration`.
 6. El criterio funcional «Fecha de creación» es implícito, fijo y no editable; se implementa mediante `items.id ASC`, por lo que no requiere un atributo temporal ni una fila configurable.
 7. Para las entidades `Collection`, `TagType`, `Tag` e `Item`, el SQL generado debe declarar `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`. No se permite omitir `AUTOINCREMENT`.
-8. La importación debe insertar explícitamente los IDs originales de esas cuatro entidades y no reiniciar manualmente `sqlite_sequence`. `AUTOINCREMENT` permitirá que las inserciones posteriores generen IDs superiores al máximo histórico registrado por SQLite para cada tabla.
+8. La importación genera nuevos IDs mediante `AUTOINCREMENT`, conserva el orden ascendente de los IDs de origen dentro de cada entidad y reconstruye las asociaciones mediante equivalencias temporales. No se reinicia manualmente `sqlite_sequence`.
 
 En Kotlin/Room, el atributo de ID de esas entidades se representará como `Long` con `@PrimaryKey(autoGenerate = true)`. Se debe inspeccionar el esquema exportado/generado por Room como parte de la verificación técnica para confirmar la declaración SQL requerida.
 
@@ -849,7 +849,7 @@ La declaración SQLite obligatoria para la clave primaria de cada una de esas cu
 
 `ItemTag` no tiene un identificador sustituto propio. Su clave primaria física y lógica es compuesta por (`itemId`, `tagTypeId`); `tagId` identifica la etiqueta seleccionada y participa junto con `tagTypeId` en una clave foránea compuesta hacia `Tag(id, tagTypeId)`. `collectionId` no se almacena en `ItemTag`: la coincidencia entre la colección del elemento y la de la etiqueta se comprueba en la capa de aplicación dentro de la transacción.
 
-En operaciones normales de creación, Room solicitará la generación automática de IDs para `Collection`, `TagType`, `Tag` e `Item`. En operaciones de importación se insertarán explícitamente los IDs originales. No se debe reiniciar manualmente la secuencia `sqlite_sequence` durante la sustitución de datos.
+Tanto en operaciones normales de creación como durante la importación, Room solicitará la generación automática de IDs para `Collection`, `TagType`, `Tag` e `Item`. Durante la importación se respeta el orden ascendente de los IDs de origen dentro de cada entidad y se mantienen equivalencias temporales para reconstruir las relaciones. No se debe reiniciar manualmente `sqlite_sequence`.
 
 ## 7. Persistencia de ordenación
 
@@ -1031,7 +1031,8 @@ La preferencia claro/oscuro es configuración de aplicación, no una entidad de 
 
 - El acceso a archivos del usuario se hará mediante el Storage Access Framework de Android.
 - El formato es JSON.
-- La lógica de validación y mapeo JSON no debe residir en Composables.
+- Un componente dedicado de exportación obtiene una instantánea coherente y construye el JSON sin modificar los datos de origen.
+- Un componente dedicado de importación lee, valida y transforma el JSON, prepara las equivalencias de IDs y coordina con la capa de datos la reconstrucción consistente. La lógica de validación y mapeo JSON no debe residir en Composables.
 - La sustitución de los datos debe ejecutarse como operación atómica en la base de datos.
 
 ## 4. Flujos internos principales
@@ -1140,6 +1141,7 @@ Una operación que falle no debe dejar un estado parcialmente actualizado.
 - Pruebas de repositorio para comprobar que las asociaciones no conectan elementos y etiquetas de colecciones distintas; verificar que la comprobación se realiza dentro de la transacción.
 - Pruebas de repositorio para operaciones transaccionales.
 - Pruebas de importación/exportación con archivo válido, archivo truncado, versión desconocida, relaciones inválidas y nombres duplicados según las reglas de normalización.
+- Pruebas de importación con datos existentes: cancelación sin cambios, sustitución completa confirmada, generación de IDs con historial previo sin exigir que empiecen en uno, conservación del orden y de las relaciones, y reversión ante un fallo después de eliminar los datos anteriores.
 - Pruebas de UI para flujos principales, mensajes de confirmación y estados vacíos.
 
 La cobertura mínima exigida es del 60 % de líneas de código de producción, medida globalmente sobre el proyecto. El porcentaje se refiere a cobertura de líneas, no a cobertura de ramas o instrucciones.
@@ -1187,6 +1189,8 @@ Las tecnologías elegidas tienen documentación oficial mantenida por Android:
 
 Permitir que el usuario genere una copia portable de toda la información de la aplicación y pueda restaurarla en otra instalación vacía. La información se intercambia en un archivo JSON.
 
+La importación está disponible tanto en una instalación nueva como en una aplicación que ya contiene datos. En este último caso, se requiere una advertencia y la confirmación del usuario antes de sustituir completamente los datos de clasificación.
+
 ## 2. Interacción Android recomendada
 
 Se recomienda utilizar el **Storage Access Framework (SAF)** de Android. No es necesario pedir permiso general de lectura/escritura del almacenamiento: el usuario elige un documento o destino mediante el selector del sistema y la aplicación recibe acceso al URI seleccionado.
@@ -1200,9 +1204,9 @@ Flujo:
 3. El usuario elige el archivo en Descargas u otra ubicación/proveedor disponible.
 4. La app lee el contenido desde el URI concedido.
 5. La app valida sintaxis JSON, versión de formato, campos obligatorios, tipos, IDs, unicidad, referencias y reglas de negocio.
-6. Si la app ya tiene datos, muestra una advertencia indicando que se sustituirá toda la información actual.
-7. Solo tras la confirmación se reemplaza el conjunto de datos.
-8. La operación se ejecuta en una transacción. Si falla, la base de datos debe conservar el estado anterior.
+6. Si la app ya tiene datos de clasificación, muestra una advertencia indicando que se sustituirán todos por los del archivo. Si el usuario cancela, termina el proceso sin cambiar los datos.
+7. Si no existen datos, o si el usuario confirma la sustitución, se importan los datos del archivo.
+8. La eliminación de los datos anteriores, cuando existan, y la inserción de los nuevos se realizan en una misma transacción. Si falla cualquier paso, la base de datos conserva íntegramente el estado anterior.
 9. Se informa del resultado al usuario.
 
 Si la aplicación está vacía, la importación no necesita advertencia de pérdida de datos, aunque se recomienda mostrar un resumen/confirmación de importación.
@@ -1230,13 +1234,13 @@ Flujo:
 - La validez de `null` se definirá para cada campo durante la revisión del esquema. Un campo obligatorio no puede omitirse, aunque el esquema pueda admitir `null` como valor para algún campo concreto.
 
 - La importación no fusiona datos automáticamente.
-- Si existe contenido, se reemplaza por completo después de la confirmación.
+- Si existen datos de clasificación, se avisa de que se sustituirán todos; tras la confirmación se reemplazan por completo, sin fusionarlos con los importados.
 - Si el usuario cancela la confirmación, no se modifica nada.
 - Si el usuario cancela el selector, no se modifica nada.
 - Un archivo mal formado, incompleto, incompatible o con referencias incoherentes se rechaza.
 - La validación debe completarse antes de eliminar los datos actuales.
 - La capa de aplicación comprobará la unicidad de todos los nombres del archivo mediante la misma función de normalización y respetando el ámbito de unicidad de cada entidad.
-- La escritura final debe ser atómica/transaccional.
+- La eliminación de los datos anteriores y la reconstrucción de los datos importados deben ser una única operación atómica/transaccional.
 - Los errores de lectura, parseo, validación o escritura no deben producir una importación parcial.
 
 ## 4. Contenido que debe exportarse
@@ -1250,17 +1254,17 @@ El archivo debe permitir reconstruir toda la información funcional:
 - Asociaciones entre elementos y etiquetas, representadas mediante referencias a los IDs de las etiquetas asignadas. `ItemTag` no incluye un ID propio en el formato actual.
 - La prioridad de ordenación de tipos y etiquetas.
 
-Los IDs originales de `Collection`, `TagType`, `Tag` e `Item` deben exportarse y conservarse exactamente al importar. La importación reconstruirá las asociaciones `ItemTag` a partir de los IDs de los elementos y las etiquetas, sin generar identificadores de asociación. Para cada `tagId` importado, se obtendrá el `tagTypeId` de la etiqueta correspondiente y se insertará la asociación con clave primaria compuesta (`itemId`, `tagTypeId`). La validación de que elemento y etiqueta pertenecen a la misma colección se realizará antes de confirmar la importación.
+Los IDs de origen de `Collection`, `TagType`, `Tag` e `Item` se exportan como referencias y para conservar su orden. Al importar se generan IDs nuevos en orden ascendente de los IDs de origen dentro de cada entidad. La importación mantiene una equivalencia temporal por entidad entre el ID de origen y el generado, y reconstruye cada asociación `ItemTag` con los nuevos IDs del elemento, tipo y etiqueta; `ItemTag` no tiene identificador propio. La validación de que elemento y etiqueta pertenecen a la misma colección se realiza antes de confirmar la importación.
 
 El criterio funcional «Fecha de creación» no requiere un campo temporal en el JSON: se reconstruye mediante el orden ascendente de los IDs de los elementos (`Item.id ASC`).
 
-`Item.position` no forma parte del formato JSON de importación ni de exportación: es un dato derivado. Durante la importación se reconstruirá en memoria para cada colección a partir de las prioridades, las asociaciones y los IDs originales, asignando valores consecutivos desde uno antes de insertar los elementos en la base de datos. La sustitución de los datos se realizará de forma transaccional.
+`Item.position` no forma parte del formato JSON de importación ni de exportación: es un dato derivado. Durante la importación se reconstruirá para cada colección a partir de las prioridades, las asociaciones y el orden de los IDs de origen, asignando posiciones consecutivas desde uno. La escritura de los datos, las asociaciones y las posiciones se realizará de forma transaccional.
 
 La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los datos importables. Una importación no debe modificar la preferencia visual configurada localmente en el dispositivo.
 
 ## 5. Borrador de formato JSON
 
-**Estado: BORRADOR TÉCNICO, NO CONTRATO APROBADO.** La elección de JSON está acordada. El tipo de ID en la base de datos (`Long`) y la conservación de los IDs originales de `Collection`, `TagType`, `Tag` e `Item` están aprobados; los IDs se representan como números enteros JSON en este borrador. `ItemTag` no tiene ID propio en la decisión actual. El identificador del formato JSON queda establecido como `pinax-backup`. Este identificador se mantendrá estable entre versiones del esquema. La propiedad JSON `color` está acordada para el identificador de color; todavía no se han aprobado la versión inicial ni todos los demás nombres exactos de propiedades. No existe un campo `creationDate`; el criterio funcional de antigüedad se basa en `Item.id ASC`. La preferencia visual queda expresamente excluida. El siguiente ejemplo muestra una estructura posible para revisión; el implementador no debe fijar los detalles aún pendientes como contrato definitivo sin aprobación.
+**Estado: BORRADOR TÉCNICO, NO CONTRATO APROBADO.** La elección de JSON está acordada. Los IDs de origen de `Collection`, `TagType`, `Tag` e `Item` son referencias numéricas de tipo `Long` y se sustituyen durante la importación por IDs nuevos generados por la base de datos, conservando el orden de origen. `ItemTag` no tiene ID propio. El identificador del formato JSON queda establecido como `pinax-backup` y la propiedad JSON `color` identifica el color; todavía no se han aprobado la versión inicial ni todos los demás nombres exactos de propiedades. No existe un campo `creationDate`; el criterio funcional de antigüedad se basa en `Item.id ASC`. La preferencia visual queda expresamente excluida. El siguiente ejemplo muestra una estructura posible para revisión; el implementador no debe fijar los detalles aún pendientes como contrato definitivo sin aprobación.
 
 ```json
 {
@@ -1318,7 +1322,7 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 - `items`: elementos de la colección.
 - Los campos `id` de `collections`, `tagTypes`, `tags` e `items` contienen los IDs `Long` originales como números enteros JSON.
 - `tagIds`: IDs numéricos de las etiquetas asignadas al elemento; se omiten tipos sin selección. Cada referencia se resuelve dentro de la misma colección.
-- No existe un ID independiente para una asociación `ItemTag`; las asociaciones se reconstruyen a partir del elemento y los IDs de etiquetas. `tagTypeId` se obtiene de la etiqueta referenciada y, junto con `itemId`, forma la clave primaria compuesta de la asociación.
+- No existe un ID independiente para una asociación `ItemTag`; las referencias del archivo se traducen mediante las equivalencias de IDs del elemento, su tipo y sus etiquetas. Los IDs nuevos de elemento y tipo forman la clave primaria compuesta de la asociación.
 - No se exporta una fecha de creación del elemento. El orden de antigüedad se reconstruye mediante `items.id` ascendente.
 
 ### Validaciones mínimas propuestas
@@ -1340,11 +1344,11 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 
 Un componente dedicado leerá y validará el JSON y transformará su contenido para preparar la reconstrucción. La capa de datos ejecutará las inserciones y la sustitución en una transacción.
 
-Para cada colección, los tipos se procesarán en orden ascendente de `priorityOrder`. Para cada tipo, sus etiquetas se procesarán también en orden ascendente de `priorityOrder`.
+Para cada colección, se calcula el nuevo orden de los tipos según `priorityOrder`. Para cada tipo, se calcula también el nuevo orden de sus etiquetas según `priorityOrder`. Estos cálculos son independientes del orden de inserción por ID de origen.
 
 La importación conservará el orden relativo de prioridad, pero reconstruirá prioridades consecutivas desde uno dentro de cada ámbito. Por ejemplo, las prioridades exportadas 1 y 3 se importarán como 1 y 2. El orden físico de los arrays no influirá en el resultado.
 
-Se conservarán los IDs originales acordados. Las asociaciones se reconstruirán una vez disponibles las entidades a las que hacen referencia. `Item.position` se recalculará conforme a las reglas ya establecidas. Si la validación o la escritura falla, se conservará íntegro el estado anterior.
+Las colecciones, tipos, etiquetas y elementos se insertarán respetando el orden ascendente de sus IDs de origen dentro de cada entidad, y las claves de destino serán generadas por la base de datos. Si esta tenía datos anteriormente, los IDs generados pueden no empezar por uno ni ser consecutivos; lo obligatorio es conservar su orden relativo, sin reiniciar `sqlite_sequence`. Primero se insertarán los padres necesarios; las equivalencias de IDs de origen a IDs nuevos permitirán reconstruir las referencias y las asociaciones una vez disponibles las entidades correspondientes. `Item.position` se recalculará conforme a las reglas ya establecidas. Si la validación o la escritura falla, se conservará íntegro el estado anterior.
 
 ## 6. Compatibilidad futura
 
@@ -1600,7 +1604,7 @@ Al crear un elemento, cambiar o retirar una asignación, eliminar una etiqueta o
 
 ### AC-SORT-12 — Reconstrucción durante la importación
 
-Una importación válida reconstruye las posiciones de cada colección antes de confirmar la transacción, sin requerir `position` en el JSON exportado. El listado recuperado conserva el orden definido por las prioridades, las asignaciones y los IDs originales.
+Una importación válida reconstruye las posiciones de cada colección antes de confirmar la transacción, sin requerir `position` en el JSON exportado. El listado recuperado conserva el orden definido por las prioridades, las asignaciones y el orden relativo de los IDs de origen.
 
 ## 6. Ajustes
 
@@ -1636,9 +1640,9 @@ La interfaz se adapta a los diferentes tamaños de pantalla de móviles Android.
 
 La exportación contiene colecciones, tipos, etiquetas, colores, prioridades, IDs originales, nombres de elementos y asociaciones suficientes para reconstruir el estado de clasificación. No contiene fechas de creación individuales.
 
-### AC-IO-08 — Conservación de identificadores
+### AC-IO-08 — Reconstrucción de identificadores y relaciones
 
-Al exportar e importar se conservan exactamente los IDs originales de `Collection`, `TagType`, `Tag` e `Item`. Las asociaciones `ItemTag` se reconstruyen mediante las referencias de IDs de elementos y etiquetas; no se genera ni se importa un ID propio de `ItemTag` en la decisión actual. Tras la importación, las nuevas inserciones reciben IDs generados automáticamente y superiores a los IDs máximos registrados por SQLite para cada tabla.
+Al exportar se incluyen los IDs originales de `Collection`, `TagType`, `Tag` e `Item`. Al importar se generan IDs nuevos respetando el orden ascendente de origen dentro de cada entidad y se reconstruyen las asociaciones usando equivalencias temporales. En una base que ya tuvo datos, los IDs nuevos pueden no comenzar en uno. `ItemTag` no tiene ID propio. Los IDs posteriores se generan mediante `AUTOINCREMENT` sin reiniciar manualmente la secuencia.
 
 ### AC-IO-02 — Importación a aplicación vacía
 
@@ -1646,11 +1650,11 @@ Un archivo válido crea en la instalación destino todas las colecciones y datos
 
 ### AC-IO-03 — Sustitución confirmada
 
-Si ya existen datos, la app informa que se sustituirán. Solo tras confirmación se reemplaza el conjunto completo.
+Si ya existen datos de clasificación, la app advierte que todos serán sustituidos por los del archivo. Solo tras confirmación se eliminan los datos anteriores y se importan los nuevos en una misma transacción, sin fusionarlos. La preferencia de tema se conserva.
 
 ### AC-IO-04 — Cancelar sustitución
 
-Si el usuario cancela, los datos existentes permanecen intactos.
+Si el usuario cancela, los datos existentes permanecen intactos y no se importa el archivo.
 
 ### AC-IO-05 — Archivo inválido
 
@@ -1658,7 +1662,7 @@ Un JSON mal formado, una versión no admitida o referencias inconsistentes se re
 
 ### AC-IO-06 — Fallo durante importación
 
-Si se produce un error durante la escritura, la operación se revierte y no queda una importación parcial.
+Si se produce un error durante la eliminación o la escritura, la transacción completa se revierte: se conservan los datos anteriores y no queda una importación parcial.
 
 ### AC-IO-07 — Selección de archivo/destino
 
