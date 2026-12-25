@@ -1228,10 +1228,10 @@ Flujo:
 ## 3. Reglas de sustitución
 
 - Una exportación correcta debe incluir toda la información necesaria para una importación correcta según la versión del formato.
-- Para la versión del formato que se defina, todos sus campos serán obligatorios; no se establecerán campos opcionales.
+- En la versión 1 todos los campos son obligatorios; no hay campos opcionales ni se admite `null`.
 - Se rechazará el archivo si contiene campos desconocidos o referencias inválidas. Se informará del error y no se modificarán los datos existentes.
 - Los arrays vacíos serán válidos cuando representen un estado permitido por las reglas de negocio. Por ejemplo, una colección puede no tener elementos. Un tipo de etiqueta existente debe conservar al menos una etiqueta.
-- La validez de `null` se definirá para cada campo durante la revisión del esquema. Un campo obligatorio no puede omitirse, aunque el esquema pueda admitir `null` como valor para algún campo concreto.
+- Se rechazarán valores `null` y claves duplicadas en cualquier objeto.
 
 - La importación no fusiona datos automáticamente.
 - Si existen datos de clasificación, se avisa de que se sustituirán todos; tras la confirmación se reemplazan por completo, sin fusionarlos con los importados.
@@ -1262,15 +1262,15 @@ El criterio funcional «Fecha de creación» no requiere un campo temporal en el
 
 La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los datos importables. Una importación no debe modificar la preferencia visual configurada localmente en el dispositivo.
 
-## 5. Borrador de formato JSON
+## 5. Formato JSON versión 1
 
-**Estado: BORRADOR TÉCNICO, NO CONTRATO APROBADO.** La elección de JSON está acordada. Los IDs de origen de `Collection`, `TagType`, `Tag` e `Item` son referencias numéricas de tipo `Long` y se sustituyen durante la importación por IDs nuevos generados por la base de datos, conservando el orden de origen. `ItemTag` no tiene ID propio. El identificador del formato JSON queda establecido como `pinax-backup` y la propiedad JSON `color` identifica el color; todavía no se han aprobado la versión inicial ni todos los demás nombres exactos de propiedades. No existe un campo `creationDate`; el criterio funcional de antigüedad se basa en `Item.id ASC`. La preferencia visual queda expresamente excluida. El siguiente ejemplo muestra una estructura posible para revisión; el implementador no debe fijar los detalles aún pendientes como contrato definitivo sin aprobación.
+**Estado: APROBADO.** El archivo utiliza UTF-8 y la estructura y los nombres exactos de campos del siguiente ejemplo. Todos los campos son obligatorios y no admiten `null`; se rechazan propiedades desconocidas o duplicadas. `format` es siempre `pinax-backup` y `schemaVersion` es el entero `1`. `exportedAt` es una fecha UTC válida con milisegundos y sufijo `Z`, con formato `yyyy-MM-dd'T'HH:mm:ss.SSS'Z'`. Los IDs de origen de `Collection`, `TagType`, `Tag` e `Item` son números enteros `Long` y se sustituyen durante la importación por IDs nuevos, conservando el orden de origen. `ItemTag` no tiene ID propio. No existe un campo `creationDate`; el criterio funcional de antigüedad se basa en `Item.id ASC`. La preferencia visual queda expresamente excluida.
 
 ```json
 {
   "format": "pinax-backup",
   "schemaVersion": 1,
-  "exportedAt": "2026-11-25T14:00:00Z",
+  "exportedAt": "2026-11-25T14:00:00.000Z",
   "collections": [
     {
       "id": 1,
@@ -1308,7 +1308,7 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 }
 ```
 
-### Semántica propuesta del borrador
+### Semántica de la versión 1
 
 - `format`: identificador del formato para detectar otros JSON.
 - `schemaVersion`: versión entera del esquema; cambios incompatibles requieren migración/versionado.
@@ -1325,7 +1325,7 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 - No existe un ID independiente para una asociación `ItemTag`; las referencias del archivo se traducen mediante las equivalencias de IDs del elemento, su tipo y sus etiquetas. Los IDs nuevos de elemento y tipo forman la clave primaria compuesta de la asociación.
 - No se exporta una fecha de creación del elemento. El orden de antigüedad se reconstruye mediante `items.id` ascendente.
 
-### Validaciones mínimas propuestas
+### Validaciones
 
 - El identificador de formato debe ser reconocido.
 - La versión debe estar soportada por la aplicación.
@@ -1338,7 +1338,7 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 - La capa de aplicación debe comprobar la unicidad de todos los nombres del archivo, aplicando las reglas de normalización y el ámbito de unicidad correspondiente a cada entidad.
 - `color` debe contener un identificador de la paleta admitida.
 - Los valores de prioridad deben ser enteros positivos y únicos dentro de su ámbito; se admiten huecos en el archivo, que se compactarán durante la importación conservando el orden relativo.
-- El esquema definitivo deberá establecer el tipo y la validación de `exportedAt`, de acuerdo con la regla de campos obligatorios. No existe una fecha de creación por elemento.
+- `exportedAt` debe ser un instante UTC válido con milisegundos y sufijo `Z`. No existe una fecha de creación por elemento.
 
 ### Validación y reconstrucción durante la importación
 
@@ -1715,7 +1715,7 @@ Paleta inicial aprobada por delegación (hexadecimal RGB):
 
 | ID | Asunto | Propuesta que se puede evaluar | Impacto |
 |---|---|---|---|
-| T-08 | Revisión del formato JSON de importación/exportación | Revisar y cerrar la versión inicial, los nombres y tipos restantes, la admisión de valores nulos y los demás detalles del esquema, respetando las decisiones ya acordadas. | Importación y exportación interoperables. |
+| T-08 | Formato JSON de importación/exportación | Aprobada la versión 1: estructura, campos obligatorios no nulos, codificación UTF-8, fecha UTC y rechazo de propiedades desconocidas o duplicadas. | Importación y exportación interoperables. |
 
 ## C. Cómo gestionar estos pendientes
 
