@@ -9,5 +9,6 @@ internal class PinaxContainer(context: Context) {
         Log.d("PinaxDatabase", "Database instance initialized")
     }
     val repository = PinaxRepository(database)
+    val backupExporter = BackupExporter(database, context.applicationContext.contentResolver)
     val themeRepository = ThemeRepository(context.applicationContext)
 }

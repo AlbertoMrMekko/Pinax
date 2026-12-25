@@ -37,6 +37,7 @@ dependencies {
     implementation(libs.navigation3.ui)
     implementation(libs.datastore.preferences)
     implementation(libs.room.runtime)
+    implementation(libs.gson)
     ksp(libs.room.compiler)
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

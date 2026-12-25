@@ -22,4 +22,8 @@
     <string name="theme_light">Modo claro</string>
     <string name="import_data">Importar datos</string>
     <string name="export_data">Exportar datos</string>
+    <string name="export_result_title">Exportar datos</string>
+    <string name="export_success">Los datos se han exportado correctamente.</string>
+    <string name="export_failed">No se han podido exportar los datos. Inténtalo de nuevo.</string>
+    <string name="accept">Aceptar</string>
 </resources>

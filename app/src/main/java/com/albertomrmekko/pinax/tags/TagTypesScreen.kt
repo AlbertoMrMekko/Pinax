@@ -22,7 +22,7 @@ import com.albertomrmekko.pinax.data.TagColor
 import com.albertomrmekko.pinax.data.TagFilter
 
 @Composable
-internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesViewModel, isDark: Boolean, onThemeChange: (Boolean) -> Unit) {
+internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesViewModel, isDark: Boolean, onExport: () -> Unit, exportEnabled: Boolean, onThemeChange: (Boolean) -> Unit) {
     val backStack = rememberSaveable { mutableStateListOf("collections") }
     var title by rememberSaveable { mutableStateOf("") }
     var collectionId by rememberSaveable { mutableLongStateOf(0L) }
@@ -43,7 +43,7 @@ internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesVi
     NavDisplay(backStack = backStack, onBack = { back() }, entryProvider = { key ->
         NavEntry(key) {
             when (key) {
-                "collections" -> CollectionsScreen(collections, isDark, onThemeChange) { id, name -> title = name; collectionId = id; tags.open(id); backStack.add("items") }
+                "collections" -> CollectionsScreen(collections, isDark, onThemeChange, onExport, exportEnabled) { id, name -> title = name; collectionId = id; tags.open(id); backStack.add("items") }
                 "items" -> CollectionEntryScreen(title, state, tags, isDark, onBack = { back() }, onTypes = { tags.clearSearchAndFilters(); backStack.add("types") }, onSort = { tags.clearSearchAndFilters(); tags.startSort(); backStack.add("sort") }, onCreateItem = { tags.clearSearchAndFilters(); tags.startItem(); backStack.add("item_create") }, onOpenItem = { tags.clearItemError(); selectedItemId = it; backStack.add("item_detail") })
                 "item_create" -> ItemCreateScreen(state, tags, isDark, onBack = { tags.clearItemError(); back() }, onSave = { tags.createItem { back() } })
                 "item_detail" -> ItemDetailScreen(state, selectedItemId, isDark, onBack = { back() }, onSelect = { typeId, tagId -> tags.selectItemTag(selectedItemId, typeId, tagId) }, onDelete = { tags.deleteItem(selectedItemId) { back() } })

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -46,13 +47,14 @@ class CollectionsScreenTest {
     private var viewModel by mutableStateOf<CollectionsViewModel?>(null)
     private var screenSize by mutableStateOf(DpSize(360.dp, 640.dp))
     private var isDark by mutableStateOf(true)
+    private var exportsRequested = 0
 
     @Before fun setup() {
         database = Room.databaseBuilder(context, PinaxDatabase::class.java, databaseName).build()
         viewModel = CollectionsViewModel(PinaxRepository(database))
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(screenSize)) {
-                MaterialTheme { CollectionsScreen(checkNotNull(viewModel), isDark, onThemeChange = { isDark = it }) }
+                MaterialTheme { CollectionsScreen(checkNotNull(viewModel), isDark, onThemeChange = { isDark = it }, onExport = { exportsRequested++ }, exportEnabled = true) }
             }
         }
         waitForText("Crear colección")
@@ -116,10 +118,12 @@ class CollectionsScreenTest {
         }
     }
 
-    @Test fun settingsSwitchThemeAndLeaveFileActionsDisabled() {
+    @Test fun settingsSwitchThemeAndOfferExport() {
         compose.onNodeWithContentDescription("Ajustes").performClick()
         compose.onNodeWithText("Importar datos").assertIsNotEnabled()
-        compose.onNodeWithText("Exportar datos").assertIsNotEnabled()
+        compose.onNodeWithText("Exportar datos").assertIsEnabled().performClick()
+        compose.runOnIdle { assertTrue(exportsRequested == 1) }
+        compose.onNodeWithContentDescription("Ajustes").performClick()
         compose.onNodeWithText("Modo oscuro").assertDoesNotExist()
         compose.onNodeWithText("Modo claro").performClick()
         compose.runOnIdle { assertTrue(!isDark) }
