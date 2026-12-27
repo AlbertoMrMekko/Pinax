@@ -25,5 +25,9 @@
     <string name="export_result_title">Exportar datos</string>
     <string name="export_success">Los datos se han exportado correctamente.</string>
     <string name="export_failed">No se han podido exportar los datos. Inténtalo de nuevo.</string>
+    <string name="import_confirmation">Se sustituirán todos los datos de clasificación actuales por los del archivo. ¿Quieres continuar?</string>
+    <string name="import_success">Los datos se han importado correctamente.</string>
+    <string name="import_failed">No se han podido importar los datos. Comprueba el archivo e inténtalo de nuevo.</string>
+    <string name="import_working">Importando datos…</string>
     <string name="accept">Aceptar</string>
 </resources>

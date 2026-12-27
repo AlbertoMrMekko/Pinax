@@ -2,6 +2,23 @@
 
 Fecha: 9 de diciembre de 2026.
 
+## Pendientes para continuar el desarrollo
+
+Lista señalada por el propietario para retomar en una conversación posterior:
+
+- Implementar la importación de datos conforme al contrato, incluida la sustitución transaccional confirmada y la reconstrucción de IDs, relaciones y orden.
+- Probar conjuntamente exportación e importación, incluida la restauración completa y los casos de error y cancelación.
+- Definir los colores finales y sus tonos en los modos claro y oscuro; la paleta actual fue elegida inicialmente por delegación y es revisable.
+- Completar los tests de la aplicación, incluida la medición de cobertura exigida por el contrato.
+- Rediseñar la interfaz visual de la aplicación.
+- Revisar el documento de diseño para identificar funcionalidades pendientes y comprobar los criterios de aceptación.
+- Definir y crear el pipeline de GitHub; su alcance está pendiente de decisión en el contrato.
+- Identificar y tratar otras tareas que aún no estén definidas.
+
+La exportación está implementada: las últimas comprobaciones registradas incluyen 8 pruebas locales y 24 instrumentadas de exportación, repositorio y tema. Sigue pendiente probar manualmente la selección de un destino y la escritura mediante un proveedor de documentos real. Las pruebas visuales automatizadas se han visto bloqueadas por MIUI; el propietario prefiere que no se insista con las que el dispositivo bloquee y que se le indiquen para posible comprobación manual. También se aplazó la validación exhaustiva de pictogramas.
+
+El propietario pide autorización antes de acceder al teléfono y antes de modificar el documento de diseño. Los cambios que deban compartirse se añaden al staging sin pedir permiso adicional; el propietario revisa y realiza el commit.
+
 ## Alcance de la primera fase
 
 Crear el proyecto Android y verificar su compilación y arranque antes de implementar los flujos funcionales. `DESIGN_DOCUMENT.md` sigue siendo el contrato de producto; este archivo registra decisiones de implementación y resultados, sin sustituirlo.
@@ -105,3 +122,18 @@ Crear el proyecto Android y verificar su compilación y arranque antes de implem
 - Quedan pendientes las pruebas de comportamiento de Room en dispositivo, incluida la atomicidad, la integridad y el orden. La generación del esquema no demuestra que esas operaciones funcionen en ejecución.
 - En esta etapa `:app:assembleDebug` y `:app:lintDebug` han terminado correctamente con JDK 17; `:app:testDebugUnitTest` sigue indicando `NO-SOURCE`. Se ha añadido AndroidX Test runner 1.7.0 y JUnit extension 1.3.0 para pruebas instrumentadas del repositorio. La compilación de esas pruebas requirió acceso a Google Maven fuera del entorno restringido; su ejecución necesita un teléfono autorizado.
 - El teléfono Android 13 fue reconocido por ADB. Los primeros intentos rechazaron la instalación con `INSTALL_FAILED_USER_RESTRICTED`; posteriormente la instalación se completó y `:app:connectedDebugAndroidTest` terminó correctamente: 3 pruebas ejecutadas. Comprueban orden y asociaciones, rechazo de nombres duplicados y de asociaciones entre colecciones, y conservación de la última etiqueta. No cubren todavía todos los casos de integridad, atomicidad o validación de nombres.
+
+- Inicio de importación: se ha añadido un decodificador separado que valida la estructura JSON versión 1 y el grafo completo antes de cualquier operación de base de datos. Emplea el lector de Gson para detectar claves duplicadas y aplica las mismas reglas de nombres y paleta existentes. La importación todavía no está conectada a la interfaz ni a Room; quedan pendientes la sustitución transaccional, la lectura UTF-8 y las pruebas en dispositivo.
+
+- Importación versión 1: el selector SAF abre el documento y el lector rechaza UTF-8 incorrecto antes de validar el JSON. El contenido validado se mantiene temporalmente en el ViewModel; si se pierde el proceso antes de confirmar se descarta sin modificar los datos. El repositorio comprueba de nuevo si existen colecciones dentro de la transacción y exige confirmación antes de reemplazarlas. Reconstruye IDs por orden de origen, compacta prioridades y recalcula posiciones; no altera la preferencia visual ni reinicia las secuencias de SQLite. La lista se actualiza al finalizar.
+- Verificación de importación con JDK 17: `assembleDebug`, `lintDebug`, `testDebugUnitTest` y `assembleDebugAndroidTest` correctos. En Android 13 pasaron primero cinco pruebas instrumentadas aisladas (incluidas cancelación, UTF-8 inválido, conservación del tema y reversión tras borrar) y después una prueba de exportación e importación; posteriormente pasaron 30 pruebas instrumentadas de datos, importación, exportación y tema. `connectedDebugAndroidTest` inició 33 pruebas pero quedó bloqueado en las visuales con el lanzador MIUI en primer plano y se interrumpió. Quedan sin verificar visualmente el selector SAF, el diálogo y el resultado mediante un proveedor de documentos real.
+
+## Revisión del contrato tras implementar importación
+
+- Las operaciones principales de colecciones, tipos, etiquetas, elementos, búsqueda, filtros, ordenación, tema e intercambio cuentan con implementación. La revisión de código y las pruebas registradas no permiten concluir que todos los requisitos estén cumplidos.
+- Incumplimiento confirmado de validación de nombres: `NameRules` rechaza `OTHER_SYMBOL`, U+FE0F y U+20E3, pero admite componentes de emoji de otras categorías, por ejemplo U+1F3FB (modificador de tono, `MODIFIER_SYMBOL`). La detección exhaustiva de pictogramas había sido aplazada por el propietario; hace falta concretar el criterio antes de completarla.
+- Incumplimiento confirmado de validación de fecha JSON: `Instant.parse` acepta, normalizándola, `2026-11-25T24:00:00.000Z`, aunque el formato aprobado exige una hora UTC válida `HH` de 00 a 23. La expresión regular actual también la admite, por lo que un archivo con esa fecha no se rechaza como inválido. Comprobado con el JDK 17 local. Debe validarse estrictamente la fecha y añadirse una prueba de rechazo antes de considerar completo FR-IO-05.
+- La cobertura global mínima del 60 % de líneas (NFR-TEST-01) no se ha medido y no existe configuración de informe de cobertura en el proyecto; se desconoce si se alcanza. Es necesario configurar una medición global que incluya las pruebas locales e instrumentadas y ampliar pruebas si procede.
+- El diseño adaptable (NFR-UX-04) no está demostrado: las pruebas visuales quedaron bloqueadas en MIUI. En particular, el listado de elementos dispone los controles superiores en una columna fija y solo desplaza la lista, lo que supone un riesgo de contenido inaccesible en pantallas bajas o con texto ampliado. Deben probarse tamaños y escalas reales y corregir los fallos observados.
+- Siguen sin comprobación visual/manual: selector y proveedor reales de importación/exportación, navegación y diálogos, arrastre y desplazamiento de ordenación, accesibilidad, filtros y legibilidad/distinción de colores en ambos temas. Tampoco consta una prueba integral en modo avión ni una restauración de exportación en una instalación vacía separada. Las pruebas de repositorio y la restauración en la misma base no sustituyen esas comprobaciones.
+- La distribución release y la configuración del pipeline continúan como tareas posteriores; el alcance del pipeline está pendiente en el contrato. No se modificó el diseño ni se inició el rediseño visual durante esta revisión.

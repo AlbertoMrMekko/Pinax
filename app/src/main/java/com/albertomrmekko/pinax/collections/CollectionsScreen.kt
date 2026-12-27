@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.albertomrmekko.pinax.R
 
 @Composable
-internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean = true, onThemeChange: (Boolean) -> Unit = {}, onExport: () -> Unit = {}, exportEnabled: Boolean = false, onOpen: (Long, String) -> Unit = { _, _ -> }) {
+internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean = true, onThemeChange: (Boolean) -> Unit = {}, onExport: () -> Unit = {}, exportEnabled: Boolean = false, onImport: () -> Unit = {}, importEnabled: Boolean = false, onOpen: (Long, String) -> Unit = { _, _ -> }) {
     val state by viewModel.state.collectAsState()
     var editingId by rememberSaveable { mutableLongStateOf(0L) }
     var deletingId by rememberSaveable { mutableLongStateOf(0L) }
@@ -34,8 +34,8 @@ internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean 
                 }
                 DropdownMenu(expanded = settingsOpen, onDismissRequest = { settingsOpen = false }) {
                     DropdownMenuItem(text = { Text(stringResource(if (isDark) R.string.theme_light else R.string.theme_dark)) }, onClick = { onThemeChange(!isDark); settingsOpen = false })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.import_data)) }, onClick = {}, enabled = false)
-                    DropdownMenuItem(text = { Text(stringResource(R.string.export_data)) }, onClick = { settingsOpen = false; onExport() }, enabled = exportEnabled)
+                    DropdownMenuItem(text = { Text(stringResource(R.string.import_data)) }, onClick = { settingsOpen = false; onImport() }, enabled = importEnabled && !state.busy && !state.loading)
+                    DropdownMenuItem(text = { Text(stringResource(R.string.export_data)) }, onClick = { settingsOpen = false; onExport() }, enabled = exportEnabled && !state.busy && !state.loading)
                 }
             }
         }

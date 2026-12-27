@@ -37,6 +37,40 @@ internal class PinaxRepository(private val database: PinaxDatabase) : Collection
 
     override suspend fun deleteCollection(id: Long) = database.withWriteTransaction { dao.deleteCollection(id) }
 
+    /** Returns false without modifying data when replacement has not been confirmed. */
+    suspend fun importBackup(collections: List<ImportCollection>, replace: Boolean): Boolean = database.withWriteTransaction {
+        val existing = dao.collections()
+        if (existing.isNotEmpty() && !replace) return@withWriteTransaction false
+        existing.forEach { dao.deleteCollection(it.id) }
+        val collectionIds = mutableMapOf<Long, Long>()
+        val typeIds = mutableMapOf<Long, Long>()
+        val tagIds = mutableMapOf<Long, Pair<Long, Long>>()
+        collections.sortedBy { it.id }.forEach { collection ->
+            collectionIds[collection.id] = dao.insertCollection(CollectionEntity(name = collection.name))
+        }
+        val types = collections.flatMap { c -> c.types.map { c to it } }
+        types.sortedBy { it.second.id }.forEach { (collection, type) ->
+            val priority = collection.types.sortedBy { it.priority }.indexOf(type).toLong() + 1
+            typeIds[type.id] = dao.insertType(TagTypeEntity(collectionId = collectionIds.getValue(collection.id), name = type.name, priorityOrder = priority))
+        }
+        val tags = types.flatMap { (_, type) -> type.tags.map { type to it } }
+        tags.sortedBy { it.second.id }.forEach { (type, tag) ->
+            val newType = typeIds.getValue(type.id)
+            val priority = type.tags.sortedBy { it.priority }.indexOf(tag).toLong() + 1
+            val newTag = dao.insertTag(TagEntity(tagTypeId = newType, name = tag.name, color = tag.color, priorityOrder = priority))
+            tagIds[tag.id] = newType to newTag
+        }
+        collections.flatMap { c -> c.items.map { c to it } }.sortedBy { it.second.id }.forEach { (collection, item) ->
+            val itemId = dao.insertItem(ItemEntity(collectionId = collectionIds.getValue(collection.id), name = item.name, position = 0))
+            item.tagIds.forEach { oldTag ->
+                val (typeId, tagId) = tagIds.getValue(oldTag)
+                dao.upsertAssignment(ItemTagEntity(itemId, typeId, tagId))
+            }
+        }
+        collectionIds.values.forEach { reorderItems(it) }
+        true
+    }
+
     suspend fun createType(collectionId: Long, name: String, tags: List<NewTag>): Long = database.withWriteTransaction {
         requireNotNull(dao.collection(collectionId))
         require(tags.isNotEmpty())

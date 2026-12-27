@@ -8,7 +8,6 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
@@ -48,13 +47,14 @@ class CollectionsScreenTest {
     private var screenSize by mutableStateOf(DpSize(360.dp, 640.dp))
     private var isDark by mutableStateOf(true)
     private var exportsRequested = 0
+    private var importsRequested = 0
 
     @Before fun setup() {
         database = Room.databaseBuilder(context, PinaxDatabase::class.java, databaseName).build()
         viewModel = CollectionsViewModel(PinaxRepository(database))
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(screenSize)) {
-                MaterialTheme { CollectionsScreen(checkNotNull(viewModel), isDark, onThemeChange = { isDark = it }, onExport = { exportsRequested++ }, exportEnabled = true) }
+                MaterialTheme { CollectionsScreen(checkNotNull(viewModel), isDark, onThemeChange = { isDark = it }, onExport = { exportsRequested++ }, exportEnabled = true, onImport = { importsRequested++ }, importEnabled = true) }
             }
         }
         waitForText("Crear colección")
@@ -120,7 +120,9 @@ class CollectionsScreenTest {
 
     @Test fun settingsSwitchThemeAndOfferExport() {
         compose.onNodeWithContentDescription("Ajustes").performClick()
-        compose.onNodeWithText("Importar datos").assertIsNotEnabled()
+        compose.onNodeWithText("Importar datos").assertIsEnabled().performClick()
+        compose.runOnIdle { assertTrue(importsRequested == 1) }
+        compose.onNodeWithContentDescription("Ajustes").performClick()
         compose.onNodeWithText("Exportar datos").assertIsEnabled().performClick()
         compose.runOnIdle { assertTrue(exportsRequested == 1) }
         compose.onNodeWithContentDescription("Ajustes").performClick()
