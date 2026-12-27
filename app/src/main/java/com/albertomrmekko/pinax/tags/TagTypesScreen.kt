@@ -22,7 +22,14 @@ import com.albertomrmekko.pinax.data.TagColor
 import com.albertomrmekko.pinax.data.TagFilter
 
 @Composable
-internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesViewModel, isDark: Boolean, onExport: () -> Unit, exportEnabled: Boolean, onThemeChange: (Boolean) -> Unit) {
+internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesViewModel, isDark: Boolean, onExport: () -> Unit, exportEnabled: Boolean, onImport: () -> Unit, importEnabled: Boolean, onThemeChange: (Boolean) -> Unit) {
+    // NavDisplay may retain an entry while its parent recomposes with new values.
+    val currentDark = rememberUpdatedState(isDark)
+    val currentExportEnabled = rememberUpdatedState(exportEnabled)
+    val currentImportEnabled = rememberUpdatedState(importEnabled)
+    val currentThemeChange = rememberUpdatedState(onThemeChange)
+    val currentExport = rememberUpdatedState(onExport)
+    val currentImport = rememberUpdatedState(onImport)
     val backStack = rememberSaveable { mutableStateListOf("collections") }
     var title by rememberSaveable { mutableStateOf("") }
     var collectionId by rememberSaveable { mutableLongStateOf(0L) }
@@ -43,13 +50,13 @@ internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesVi
     NavDisplay(backStack = backStack, onBack = { back() }, entryProvider = { key ->
         NavEntry(key) {
             when (key) {
-                "collections" -> CollectionsScreen(collections, isDark, onThemeChange, onExport, exportEnabled) { id, name -> title = name; collectionId = id; tags.open(id); backStack.add("items") }
-                "items" -> CollectionEntryScreen(title, state, tags, isDark, onBack = { back() }, onTypes = { tags.clearSearchAndFilters(); backStack.add("types") }, onSort = { tags.clearSearchAndFilters(); tags.startSort(); backStack.add("sort") }, onCreateItem = { tags.clearSearchAndFilters(); tags.startItem(); backStack.add("item_create") }, onOpenItem = { tags.clearItemError(); selectedItemId = it; backStack.add("item_detail") })
-                "item_create" -> ItemCreateScreen(state, tags, isDark, onBack = { tags.clearItemError(); back() }, onSave = { tags.createItem { back() } })
-                "item_detail" -> ItemDetailScreen(state, selectedItemId, isDark, onBack = { back() }, onSelect = { typeId, tagId -> tags.selectItemTag(selectedItemId, typeId, tagId) }, onDelete = { tags.deleteItem(selectedItemId) { back() } })
-                "types" -> TagTypesList(state, isDark, onBack = { back() }, onCreate = { tags.edit(null); backStack.add("editor") }, onEdit = { tags.edit(it); backStack.add("editor") }, onDelete = tags::delete)
-                "editor" -> TagTypeEditor(state, isDark, tags, onBack = { back() }, onSave = { tags.save { back() } })
-                "sort" -> SortScreen(state, tags, isDark, onBack = { back() }, onSave = { tags.saveSort { back() } })
+                "collections" -> CollectionsScreen(collections, currentDark.value, { currentThemeChange.value(it) }, { currentExport.value() }, currentExportEnabled.value, { currentImport.value() }, currentImportEnabled.value) { id, name -> title = name; collectionId = id; tags.open(id); backStack.add("items") }
+                "items" -> CollectionEntryScreen(title, state, tags, currentDark.value, onBack = { back() }, onTypes = { tags.clearSearchAndFilters(); backStack.add("types") }, onSort = { tags.clearSearchAndFilters(); tags.startSort(); backStack.add("sort") }, onCreateItem = { tags.clearSearchAndFilters(); tags.startItem(); backStack.add("item_create") }, onOpenItem = { tags.clearItemError(); selectedItemId = it; backStack.add("item_detail") })
+                "item_create" -> ItemCreateScreen(state, tags, currentDark.value, onBack = { tags.clearItemError(); back() }, onSave = { tags.createItem { back() } })
+                "item_detail" -> ItemDetailScreen(state, selectedItemId, currentDark.value, onBack = { back() }, onSelect = { typeId, tagId -> tags.selectItemTag(selectedItemId, typeId, tagId) }, onDelete = { tags.deleteItem(selectedItemId) { back() } })
+                "types" -> TagTypesList(state, currentDark.value, onBack = { back() }, onCreate = { tags.edit(null); backStack.add("editor") }, onEdit = { tags.edit(it); backStack.add("editor") }, onDelete = tags::delete)
+                "editor" -> TagTypeEditor(state, currentDark.value, tags, onBack = { back() }, onSave = { tags.save { back() } })
+                "sort" -> SortScreen(state, tags, currentDark.value, onBack = { back() }, onSave = { tags.saveSort { back() } })
             }
         }
     })

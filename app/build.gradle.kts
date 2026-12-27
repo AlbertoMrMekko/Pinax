@@ -3,7 +3,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    jacoco
 }
+
+val coverageEnabled = providers.gradleProperty("pinaxCoverage").orNull == "true"
 
 android {
     namespace = "com.albertomrmekko.pinax"
@@ -20,9 +23,40 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
+    buildTypes {
+        debug {
+            enableUnitTestCoverage = coverageEnabled
+            enableAndroidTestCoverage = coverageEnabled
+        }
+    }
+    testCoverage { jacocoVersion = "0.8.16" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+jacoco { toolVersion = "0.8.16" }
+
+tasks.register<JacocoReport>("pinaxCoverageReport") {
+    description = "Informe combinado de cobertura de pruebas locales e instrumentadas de debug."
+    group = "verification"
+    dependsOn("compileDebugKotlin")
+    mustRunAfter("testDebugUnitTest", "connectedDebugAndroidTest")
+    sourceDirectories.setFrom(files("src/main/java"))
+    classDirectories.setFrom(fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
+        include("com/albertomrmekko/pinax/**/*.class")
+        exclude("**/*_Impl*.class", "**/R.class", "**/R$*.class", "**/BuildConfig.class")
+    })
+    executionData.setFrom(fileTree(layout.buildDirectory) {
+        include("outputs/unit_test_code_coverage/debugUnitTest/*.exec", "jacoco/testDebugUnitTest.exec", "outputs/code_coverage/debugAndroidTest/**/*.ec")
+    })
+    reports { xml.required = true; html.required = true }
+    doFirst {
+        require(coverageEnabled) { "Activa la cobertura con -PpinaxCoverage=true." }
+        require(executionData.files.any { it.extension == "exec" } && executionData.files.any { it.extension == "ec" }) {
+            "Se necesitan datos de pruebas locales e instrumentadas antes de generar el informe."
+        }
     }
 }
 

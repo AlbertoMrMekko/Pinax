@@ -71,6 +71,9 @@ class BackupImporterTest {
         file.writeText(fixture.dropLast(1), Charsets.UTF_8)
         assertTrue(runCatching { importer.read(Uri.fromFile(file)) }.isFailure)
         assertEquals(old, repository.collections().single().id)
+        file.writeText(fixture.replace("2026-11-25T14:00:00.000Z", "2026-11-25T24:00:00.000Z"), Charsets.UTF_8)
+        assertTrue(runCatching { importer.read(Uri.fromFile(file)) }.isFailure)
+        assertEquals(old, repository.collections().single().id)
         db.useWriterConnection { it.executeSQL("CREATE TRIGGER fail_import BEFORE INSERT ON tag_types BEGIN SELECT RAISE(ABORT, 'forced failure'); END") }
         assertTrue(runCatching { importer.apply(data, true) }.isFailure)
         assertEquals(old, repository.collections().single().id)
