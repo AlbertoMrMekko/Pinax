@@ -80,7 +80,7 @@ private fun CollectionEntryScreen(title: String, state: TagTypesState, viewModel
             Button(onClick = onSort, enabled = !state.loading && !state.busy && !state.error) { Text("Configurar ordenación") }
         }
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
+            Text(title, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineMedium)
             OutlinedTextField(value = state.search, onValueChange = viewModel::setSearch, label = { Text("Buscar elemento") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = viewModel::openFilters, enabled = !state.loading && !state.error) { Text("Filtros") }
@@ -147,17 +147,19 @@ private fun FilterPanel(state: TagTypesState, viewModel: TagTypesViewModel, isDa
 
 @Composable
 private fun ItemCreateScreen(state: TagTypesState, viewModel: TagTypesViewModel, isDark: Boolean, onBack: () -> Unit, onSave: () -> Unit) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BackButton(onClick = onBack, enabled = !state.busy)
-        Text("Crear elemento", style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(value = state.itemName, onValueChange = viewModel::setItemName, label = { Text("Nombre del elemento") }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = state.itemError != null)
-        state.rows.forEach { row ->
-            ItemTagSelector(row, state.itemDraftAssignments[row.type.id], isDark, !state.busy) { viewModel.selectDraftTag(row.type.id, it) }
+    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BackButton(onClick = onBack, enabled = !state.busy)
+            Text("Nuevo elemento", style = MaterialTheme.typography.headlineMedium)
+            OutlinedTextField(value = state.itemName, onValueChange = viewModel::setItemName, label = { Text("Nombre del elemento") }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = state.itemError != null)
+            state.rows.forEach { row ->
+                ItemTagSelector(row, state.itemDraftAssignments[row.type.id], isDark, !state.busy) { viewModel.selectDraftTag(row.type.id, it) }
+            }
+            state.itemError?.let { ItemErrorText(it) }
         }
-        state.itemError?.let { ItemErrorText(it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onSave, enabled = !state.busy) { Text("Guardar") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             OutlinedButton(onClick = onBack, enabled = !state.busy) { Text("Cancelar") }
+            Button(onClick = onSave, enabled = !state.busy) { Text("Guardar") }
         }
     }
 }
@@ -225,7 +227,7 @@ private fun TagTypesList(state: TagTypesState, isDark: Boolean, onBack: () -> Un
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BackButton(onClick = onBack, enabled = !state.busy)
-            Text("Grupo de etiquetas", style = MaterialTheme.typography.headlineMedium)
+            Text("Grupos de etiquetas", style = MaterialTheme.typography.headlineMedium)
             if (state.error) Text("No se ha podido completar la operación.", color = MaterialTheme.colorScheme.error)
             if (state.rows.isEmpty() && !state.loading) Text("Todavía no hay grupos de etiquetas.")
             if (state.rows.isNotEmpty()) {
@@ -271,7 +273,7 @@ private fun CreateButton(label: String, enabled: Boolean, onClick: () -> Unit, m
 private fun TagTypeEditor(state: TagTypesState, isDark: Boolean, viewModel: TagTypesViewModel, onBack: () -> Unit, onSave: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BackButton(onClick = onBack, enabled = !state.busy)
-        Text(if (state.editing == null) "Crear grupo de etiquetas" else "Editar grupo de etiquetas", style = MaterialTheme.typography.headlineMedium)
+        Text(if (state.editing == null) "Nuevo grupo de etiquetas" else "Editar grupo de etiquetas", style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(value = state.name, onValueChange = viewModel::setName, label = { Text("Nombre del grupo de etiquetas") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         if (state.error) Text("Revisa los nombres y colores. El grupo debe tener al menos una etiqueta y los nombres no pueden estar repetidos.", color = MaterialTheme.colorScheme.error)
         Button(onClick = viewModel::addTag, enabled = !state.busy) { Text("Añadir etiqueta") }
@@ -286,9 +288,9 @@ private fun TagTypeEditor(state: TagTypesState, isDark: Boolean, viewModel: TagT
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onSave, enabled = !state.busy) { Text("Guardar") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             OutlinedButton(onClick = onBack, enabled = !state.busy) { Text("Cancelar") }
+            Button(onClick = onSave, enabled = !state.busy) { Text("Guardar") }
         }
     }
 }

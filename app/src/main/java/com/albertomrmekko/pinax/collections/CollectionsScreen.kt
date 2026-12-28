@@ -81,7 +81,7 @@ internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean 
     if (dialogOpen) {
         AlertDialog(
             onDismissRequest = { if (!state.busy) { dialogOpen = false; viewModel.clearError() } },
-            title = { Text(stringResource(if (editingId == 0L) R.string.create_collection else R.string.edit_collection)) },
+            title = { Text(stringResource(if (editingId == 0L) R.string.new_collection else R.string.edit_collection)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = name, onValueChange = { name = it; viewModel.clearError() }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.collection_name)) }, singleLine = true, isError = state.error != null, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))

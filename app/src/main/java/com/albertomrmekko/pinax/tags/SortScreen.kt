@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -54,14 +55,16 @@ internal fun SortScreen(state: TagTypesState, viewModel: TagTypesViewModel, isDa
             if (state.sortDraft.isEmpty()) item { Text("Todavía no hay grupos de etiquetas para ordenar.") }
             else {
                 item(key = "types-header") { Text("Prioridad de los grupos", modifier = Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleMedium) }
-                items(state.sortDraft, key = { "type-${it.type.id}" }) { row ->
+                itemsIndexed(state.sortDraft, key = { _, row -> "type-${row.type.id}" }) { index, row ->
                     val rowKey = "type-${row.type.id}"
+                    val outline = MaterialTheme.colorScheme.outline
                     ReorderRow(row.type.name, null, isDark, !state.busy, scroll, viewportTop, viewportBottom, edge,
-                        (if (draggedKey == rowKey) Modifier.zIndex(1f) else Modifier.animateItem()).padding(bottom = 8.dp),
+                        (if (draggedKey == rowKey) Modifier.zIndex(1f) else Modifier.animateItem())
+                            .groupBorder(outline, top = index == 0, bottom = index == state.sortDraft.lastIndex).padding(horizontal = 12.dp),
                         onDragState = { active -> draggedKey = if (active) rowKey else null },
                     ) { direction -> viewModel.moveSortType(row.type.id, direction) }
                 }
-                item(key = "tags-header") { Text("Orden de las etiquetas", style = MaterialTheme.typography.titleMedium) }
+                item(key = "tags-header") { Text("Orden de las etiquetas", modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium) }
                 state.sortDraft.forEach { row ->
                     item(key = "tags-${row.type.id}") {
                         val outline = MaterialTheme.colorScheme.outline
