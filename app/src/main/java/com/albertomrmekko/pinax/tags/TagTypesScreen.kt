@@ -1,5 +1,6 @@
 package com.albertomrmekko.pinax.tags
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +17,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,7 +66,7 @@ internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesVi
                 "items" -> CollectionEntryScreen(title, state, tags, currentDark.value, onBack = { back() }, onTypes = { tags.clearSearchAndFilters(); backStack.add("types") }, onSort = { tags.clearSearchAndFilters(); tags.startSort(); backStack.add("sort") }, onCreateItem = { tags.clearSearchAndFilters(); tags.startItem(); backStack.add("item_create") }, onOpenItem = { tags.clearItemError(); selectedItemId = it; backStack.add("item_detail") })
                 "item_create" -> ItemCreateScreen(state, tags, currentDark.value, onBack = { tags.clearItemError(); back() }, onSave = { tags.createItem { back() } })
                 "item_detail" -> ItemDetailScreen(state, selectedItemId, currentDark.value, onBack = { back() }, onSelect = { typeId, tagId -> tags.selectItemTag(selectedItemId, typeId, tagId) }, onDelete = { tags.deleteItem(selectedItemId) { back() } })
-                "types" -> TagTypesList(state, currentDark.value, onBack = { back() }, onCreate = { tags.edit(null); backStack.add("editor") }, onEdit = { tags.edit(it); backStack.add("editor") }, onDelete = tags::delete)
+                "types" -> TagTypesList(state, currentDark.value, active = backStack.lastOrNull() == "types", onBack = { back() }, onCreate = { tags.edit(null); backStack.add("editor") }, onEdit = { tags.edit(it); backStack.add("editor") }, onDelete = tags::delete)
                 "editor" -> TagTypeEditor(state, currentDark.value, tags, onBack = { back() }, onSave = { tags.save { back() } })
                 "sort" -> SortScreen(state, tags, currentDark.value, onBack = { back() }, onSave = { tags.saveSort { back() } })
             }
@@ -237,11 +240,13 @@ private fun ItemErrorText(error: ItemError) {
 }
 
 @Composable
-private fun TagTypesList(state: TagTypesState, isDark: Boolean, onBack: () -> Unit, onCreate: () -> Unit, onEdit: (TypeRow) -> Unit, onDelete: (Long, () -> Unit) -> Unit) {
+private fun TagTypesList(state: TagTypesState, isDark: Boolean, active: Boolean, onBack: () -> Unit, onCreate: () -> Unit, onEdit: (TypeRow) -> Unit, onDelete: (Long, () -> Unit) -> Unit) {
     var deleting by rememberSaveable { mutableLongStateOf(0L) }
+    var editMode by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = active && editMode) { }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BackButton(onClick = onBack, enabled = !state.busy)
+            BackButton(onClick = onBack, enabled = !state.busy && !editMode)
             Text("Grupos de etiquetas", style = MaterialTheme.typography.headlineMedium)
             if (state.error) Text("No se ha podido completar la operación.", color = MaterialTheme.colorScheme.error)
             if (state.rows.isEmpty() && !state.loading) Text("Todavía no hay grupos de etiquetas.")
@@ -251,13 +256,17 @@ private fun TagTypesList(state: TagTypesState, isDark: Boolean, onBack: () -> Un
                     itemsIndexed(state.rows, key = { _, row -> row.type.id }) { index, row ->
                         if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(row.type.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
-                                IconButton(onClick = { onEdit(row) }, enabled = !state.busy) {
-                                    Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit), tint = if (isDark) Color.White else Color.Black)
-                                }
-                                IconButton(onClick = { deleting = row.type.id }, enabled = !state.busy) {
-                                    Icon(painterResource(R.drawable.ic_block), contentDescription = stringResource(R.string.delete), tint = if (isDark) Color(0xFFEF5350) else Color(0xFFB3261E))
+                                if (editMode) {
+                                    IconButton(onClick = { onEdit(row) }, enabled = !state.busy) {
+                                        Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit), tint = if (isDark) Color.White else Color.Black)
+                                    }
+                                    IconButton(onClick = { deleting = row.type.id }, enabled = !state.busy) {
+                                        Icon(painterResource(R.drawable.ic_block), contentDescription = stringResource(R.string.delete), tint = if (isDark) Color(0xFFEF5350) else Color(0xFFB3261E))
+                                    }
+                                } else {
+                                    Spacer(Modifier.width(96.dp))
                                 }
                             }
                             row.tags.forEach { tag ->
@@ -271,7 +280,19 @@ private fun TagTypesList(state: TagTypesState, isDark: Boolean, onBack: () -> Un
                 }
             }
         }
-        CreateButton("Crear etiqueta", enabled = !state.busy, onClick = onCreate, modifier = Modifier.align(Alignment.End))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            if (editMode) {
+                Button(onClick = { editMode = false }, enabled = !state.busy) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("Editar etiqueta", Modifier.alpha(0f).clearAndSetSemantics { })
+                        Icon(painterResource(R.drawable.ic_done), contentDescription = "Terminar edición de etiquetas")
+                    }
+                }
+            } else {
+                Button(onClick = { editMode = true }, enabled = !state.busy) { Text("Editar etiqueta") }
+            }
+            CreateButton("Crear etiqueta", enabled = !state.busy && !editMode, onClick = onCreate)
+        }
     }
     if (deleting != 0L) AlertDialog(onDismissRequest = { if (!state.busy) deleting = 0 }, title = { Text("Eliminar grupo") }, text = { Text("Se eliminarán el grupo, sus etiquetas y sus asociaciones. ¿Quieres continuar?") }, confirmButton = { TextButton(enabled = !state.busy, onClick = { onDelete(deleting) { deleting = 0 } }) { Text("Eliminar") } }, dismissButton = { TextButton(enabled = !state.busy, onClick = { deleting = 0 }) { Text("Cancelar") } })
 }

@@ -229,3 +229,10 @@ Crear el proyecto Android y verificar su compilación y arranque antes de implem
 
 - Ajuste del modo de edición por indicación del propietario: el tick ocupa un botón del mismo tamaño que «Editar colección» y se ocultan «Crear colección» y ajustes mientras el modo está activo. La anchura se obtiene del mismo texto del botón, invisible y excluido de accesibilidad; el tick conserva una descripción accesible. El contrato se ha actualizado.
 - Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug`, `:app:testDebugUnitTest` y `:app:assembleDebugAndroidTest`. Las pruebas de interfaz actualizadas compilan pero no se ejecutaron por las limitaciones del teléfono documentadas. El APK se actualizó sobre la instalación existente; queda pendiente la comprobación visual.
+
+## Modo de edición de grupos de etiquetas
+
+- Por decisión del propietario, «Editar etiqueta» activa el modo de edición de grupos, muestra los iconos de editar y eliminar y deshabilita la creación y la vuelta. Un botón del mismo tamaño con un tick permite salir. El retroceso del sistema se intercepta mientras la lista está activa en ese modo; el formulario de edición conserva su propia navegación. El estado se conserva ante recreaciones mediante `rememberSaveable`.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug`, `:app:testDebugUnitTest` y `:app:assembleDebugAndroidTest`. El APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual e interacción, incluido el retroceso del sistema y la vuelta desde edición; no se ejecutaron pruebas instrumentadas por las limitaciones documentadas.
+
+- La cabecera de cada grupo reserva una altura mínima de 48 dp y el ancho de los dos iconos incluso fuera del modo edición, para mantener la posición de las etiquetas y el ajuste de los nombres al activar el modo. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual con nombres largos y texto ampliado.

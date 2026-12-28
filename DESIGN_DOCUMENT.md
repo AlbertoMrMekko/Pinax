@@ -546,6 +546,10 @@ Al pulsar una fila/grupo:
 
 Esta es la única pantalla para gestionar grupos de etiquetas y las etiquetas que pertenecen a ellos. No existe una pantalla independiente para la gestión CRUD de etiquetas.
 
+### Modo de edición de grupos
+
+En la lista de grupos, «Editar etiqueta» activa el modo de edición y muestra los iconos para editar y eliminar grupos. En ese modo se deshabilitan «Crear etiqueta» y la acción de volver, incluido el regreso del sistema. Un botón del mismo tamaño con un tick sustituye a «Editar etiqueta» y permite salir del modo. Fuera del modo se ocultan los iconos de edición y eliminación.
+
 ### Lista de grupos
 
 - Listar los grupos existentes en la colección.
