@@ -23,20 +23,20 @@ Este archivo reúne la documentación especializada en un único documento para 
 
 ## 1. Objetivo del producto
 
-Proporcionar una aplicación Android que permita al usuario crear colecciones y organizar los elementos de cada colección mediante tipos de etiquetas. La aplicación debe permitir consultar, buscar, filtrar y ordenar los elementos sin depender de una conexión a Internet ni de una cuenta.
+Proporcionar una aplicación Android que permita al usuario crear colecciones y organizar los elementos de cada colección mediante grupos de etiquetas. La aplicación debe permitir consultar, buscar, filtrar y ordenar los elementos sin depender de una conexión a Internet ni de una cuenta.
 
 ## 2. Alcance de la primera versión
 
 ### Incluido
 
 - Creación, consulta, edición de nombre y eliminación de colecciones.
-- Creación, consulta, edición y eliminación de tipos de etiquetas dentro de una colección.
-- Creación, consulta, edición de nombre/color y eliminación de etiquetas dentro de una colección y asociadas a un tipo.
+- Creación, consulta, edición y eliminación de grupos de etiquetas dentro de una colección.
+- Creación, consulta, edición de nombre/color y eliminación de etiquetas dentro de una colección y asociadas a un grupo.
 - Creación y eliminación de elementos dentro de una colección.
-- Asignación opcional de cero o una etiqueta por cada tipo a cada elemento.
+- Asignación opcional de cero o una etiqueta por cada grupo a cada elemento.
 - Edición de las etiquetas asignadas a un elemento; el nombre del elemento no se puede editar después de crearlo.
 - Búsqueda parcial por nombre de elemento.
-- Filtrado mediante una condición por tipo de etiqueta, combinada mediante AND con el resto de condiciones.
+- Filtrado mediante una condición por grupo de etiquetas, combinada mediante AND con el resto de condiciones.
 - Ordenación lexicográfica configurable por colección, siempre terminada por fecha de creación ascendente.
 - Tema visual oscuro por defecto y alternativa clara configurable.
 - Importación y exportación de la información de clasificación del usuario mediante un archivo JSON; la preferencia visual local queda excluida.
@@ -61,8 +61,8 @@ Estas funcionalidades no deben incorporarse al MVP por iniciativa del implementa
 El volumen normal estimado para un usuario medio es:
 
 - Aproximadamente 5 colecciones.
-- Aproximadamente 4 tipos de etiquetas por colección.
-- Aproximadamente 3 etiquetas por tipo.
+- Aproximadamente 4 grupos de etiquetas por colección.
+- Aproximadamente 3 etiquetas por grupo.
 - Aproximadamente 200 elementos en total en toda la aplicación.
 
 Estas cifras representan una carga esperada, no límites máximos del producto.
@@ -77,7 +77,7 @@ Existe un único actor funcional: **Usuario**. No hay roles, permisos ni cuentas
 
 Se admiten tildes, ñ y signos como paréntesis. No se admiten emojis ni pictogramas similares.
 
-- **FR-NAM-01 — Longitud máxima:** los nombres de colecciones, tipos de etiquetas, etiquetas y elementos tendrán una longitud máxima de 50 caracteres. El límite se comprobará después de eliminar los espacios en blanco iniciales y finales; los espacios internos cuentan como caracteres.
+- **FR-NAM-01 — Longitud máxima:** los nombres de colecciones, grupos de etiquetas, etiquetas y elementos tendrán una longitud máxima de 50 caracteres. El límite se comprobará después de eliminar los espacios en blanco iniciales y finales; los espacios internos cuentan como caracteres.
 - **FR-NAM-02 — Nombre obligatorio:** no se permiten nombres vacíos ni nombres compuestos exclusivamente por espacios en blanco. La validación se realiza después de eliminar los espacios en blanco iniciales y finales.
 
 ### Navegación
@@ -89,36 +89,36 @@ Se admiten tildes, ñ y signos como paréntesis. No se admiten emojis ni pictogr
 - **FR-COL-01 — Listar colecciones:** la pantalla inicial debe mostrar todas las colecciones existentes.
 - **FR-COL-02 — Crear colección:** el usuario podrá crear una colección proporcionando un nombre.
 - **FR-COL-03 — Editar colección:** el usuario podrá cambiar el nombre de una colección existente. No se editará ninguna otra propiedad de la colección.
-- **FR-COL-04 — Eliminar colección:** el usuario podrá eliminar una colección. La aplicación debe pedir confirmación y, tras confirmarse, eliminar permanentemente todos sus elementos, tipos, etiquetas y asociaciones.
+- **FR-COL-04 — Eliminar colección:** el usuario podrá eliminar una colección. La aplicación debe pedir confirmación y, tras confirmarse, eliminar permanentemente todos sus elementos, grupos, etiquetas y asociaciones.
 - **FR-COL-05 — Orden de colecciones:** la lista inicial de colecciones se mostrará por orden de creación, de más antiguas a más recientes.
 
-### Gestión de tipos de etiquetas
+### Gestión de grupos de etiquetas
 
-- **FR-TYP-01 — Listar tipos:** el usuario podrá consultar los tipos de etiquetas de una colección.
-- **FR-TYP-02 — Crear tipo:** el usuario podrá crear un tipo de etiqueta dentro de una colección indicando su nombre y añadiendo una o más etiquetas. Cada etiqueta requiere nombre y color de la paleta predefinida. No se podrá crear un tipo sin al menos una etiqueta.
-- **FR-TYP-03 — Editar tipo:** el usuario podrá modificar el nombre de un tipo existente y, dentro de la misma pantalla de edición, añadir, editar y eliminar sus etiquetas. El tipo deberá conservar al menos una etiqueta.
-- **FR-TYP-04 — Eliminar tipo:** el usuario podrá eliminar un tipo. La aplicación debe pedir confirmación. La eliminación borra permanentemente todas las etiquetas del tipo y todas las asociaciones de esas etiquetas con elementos.
-- **FR-TYP-05 — Orden de tipos:** el usuario podrá modificar el orden de prioridad de los tipos para la ordenación de elementos mediante arrastrar y soltar.
-- **FR-TYP-06 — Mínimo de etiquetas:** todo tipo existente debe contener al menos una etiqueta. No se permitirá crear ni completar la edición de un tipo sin etiquetas.
+- **FR-TYP-01 — Listar grupos:** el usuario podrá consultar los grupos de etiquetas de una colección.
+- **FR-TYP-02 — Crear grupo:** el usuario podrá crear un grupo de etiquetas dentro de una colección indicando su nombre y añadiendo una o más etiquetas. Cada etiqueta requiere nombre y color de la paleta predefinida. No se podrá crear un grupo sin al menos una etiqueta.
+- **FR-TYP-03 — Editar grupo:** el usuario podrá modificar el nombre de un grupo existente y, dentro de la misma pantalla de edición, añadir, editar y eliminar sus etiquetas. El grupo deberá conservar al menos una etiqueta.
+- **FR-TYP-04 — Eliminar grupo:** el usuario podrá eliminar un grupo. La aplicación debe pedir confirmación. La eliminación borra permanentemente todas las etiquetas del grupo y todas las asociaciones de esas etiquetas con elementos.
+- **FR-TYP-05 — Orden de grupos:** el usuario podrá modificar el orden de prioridad de los grupos para la ordenación de elementos mediante arrastrar y soltar.
+- **FR-TYP-06 — Mínimo de etiquetas:** todo grupo existente debe contener al menos una etiqueta. No se permitirá crear ni completar la edición de un grupo sin etiquetas.
 
 ### Gestión de etiquetas
 
-La gestión CRUD de las etiquetas está integrada en la pantalla de creación y edición del tipo al que pertenecen; no existe una pantalla independiente para gestionar etiquetas.
+La gestión CRUD de las etiquetas está integrada en la pantalla de creación y edición del grupo al que pertenecen; no existe una pantalla independiente para gestionar etiquetas.
 
-- **FR-TAG-01 — Listar etiquetas:** el usuario podrá consultar las etiquetas de un tipo desde la pantalla de visualización y edición de tipos de etiquetas.
-- **FR-TAG-02 — Crear etiqueta:** el usuario podrá añadir una o más etiquetas únicamente durante la creación o edición de su tipo, proporcionando nombre y un color elegido de la paleta predefinida.
-- **FR-TAG-03 — Editar etiqueta:** el usuario podrá cambiar el nombre y/o el color de una etiqueta desde la edición de su tipo. La identidad de la etiqueta y sus relaciones con elementos se conservarán.
-- **FR-TAG-04 — Eliminar etiqueta:** el usuario podrá eliminar una etiqueta desde la edición de su tipo sin confirmación individual. La eliminación y la de sus asociaciones se aplican al guardar el formulario; al cancelarlo no se modifican los datos. El tipo debe conservar al menos una etiqueta.
-- **FR-TAG-05 — Orden de etiquetas:** el usuario podrá establecer el orden de las etiquetas dentro de cada tipo para la ordenación de elementos mediante arrastrar y soltar desde la pantalla de configuración de ordenación.
+- **FR-TAG-01 — Listar etiquetas:** el usuario podrá consultar las etiquetas de un grupo desde la pantalla de visualización y edición de grupos de etiquetas.
+- **FR-TAG-02 — Crear etiqueta:** el usuario podrá añadir una o más etiquetas únicamente durante la creación o edición de su grupo, proporcionando nombre y un color elegido de la paleta predefinida.
+- **FR-TAG-03 — Editar etiqueta:** el usuario podrá cambiar el nombre y/o el color de una etiqueta desde la edición de su grupo. La identidad de la etiqueta y sus relaciones con elementos se conservarán.
+- **FR-TAG-04 — Eliminar etiqueta:** el usuario podrá eliminar una etiqueta desde la edición de su grupo sin confirmación individual. La eliminación y la de sus asociaciones se aplican al guardar el formulario; al cancelarlo no se modifican los datos. El grupo debe conservar al menos una etiqueta.
+- **FR-TAG-05 — Orden de etiquetas:** el usuario podrá establecer el orden de las etiquetas dentro de cada grupo para la ordenación de elementos mediante arrastrar y soltar desde la pantalla de configuración de ordenación.
 - **FR-TAG-06 — Paleta controlada:** no se permitirá seleccionar cualquier valor RGB arbitrario; solo colores de una paleta predefinida compatible con los temas visuales oscuro y claro.
 
 ### Gestión de elementos
 
 - **FR-ITEM-01 — Listar elementos:** dentro de una colección se mostrarán sus elementos aplicando la configuración de ordenación de esa colección.
-- **FR-ITEM-02 — Crear elemento:** el usuario podrá crear un elemento indicando su nombre y, opcionalmente, una etiqueta por cada tipo existente.
+- **FR-ITEM-02 — Crear elemento:** el usuario podrá crear un elemento indicando su nombre y, opcionalmente, una etiqueta por cada grupo existente.
 - **FR-ITEM-03 — Nombre inmutable:** una vez creado, el nombre del elemento será de solo lectura y no podrá editarse desde la aplicación.
-- **FR-ITEM-04 — Consultar elemento:** al pulsar un elemento se abrirá su pantalla de detalle. El nombre aparecerá como título no editable y se mostrarán todos los tipos de etiquetas de la colección con su etiqueta asignada o el texto «No seleccionada».
-- **FR-ITEM-05 — Editar asociaciones:** al pulsar el selector de un tipo en la pantalla de detalle, el usuario podrá elegir una de las etiquetas de ese tipo o «No seleccionada» para eliminar la asociación actual. La selección de una opción distinta a la asignada previamente se guardará inmediatamente, sin requerir una acción posterior de guardado.
+- **FR-ITEM-04 — Consultar elemento:** al pulsar un elemento se abrirá su pantalla de detalle. El nombre aparecerá como título no editable y se mostrarán todos los grupos de etiquetas de la colección con su etiqueta asignada o el texto «No seleccionada».
+- **FR-ITEM-05 — Editar asociaciones:** al pulsar el selector de un grupo en la pantalla de detalle, el usuario podrá elegir una de las etiquetas de ese grupo o «No seleccionada» para eliminar la asociación actual. La selección de una opción distinta a la asignada previamente se guardará inmediatamente, sin requerir una acción posterior de guardado.
 - **FR-ITEM-06 — Eliminar elemento:** el usuario podrá eliminar un elemento desde su pantalla de detalle. La aplicación debe pedir confirmación y eliminar permanentemente el elemento y sus asociaciones.
 
 ### Búsqueda y filtrado
@@ -126,7 +126,7 @@ La gestión CRUD de las etiquetas está integrada en la pantalla de creación y 
 - **FR-FIL-01 — Búsqueda por nombre:** la pantalla de la colección tendrá un campo de búsqueda visible que permita buscar por coincidencia parcial en el nombre del elemento.
 - **FR-FIL-02 — Búsqueda insensible:** la búsqueda no distinguirá mayúsculas/minúsculas ni diferencias de acentuación diacrítica, excepto la distinción entre `n` y `ñ`, conforme a las reglas de normalización del documento 02.
 - **FR-FIL-03 — Panel de filtros:** un control separado abrirá el panel de filtros por etiquetas.
-- **FR-FIL-04 — Un selector por tipo:** el panel mostrará un selector para cada tipo de etiqueta de la colección. Cada selector permitirá elegir exactamente una de estas opciones conceptuales: «Todas», «Sin etiqueta» o una etiqueta concreta del tipo.
+- **FR-FIL-04 — Un selector por grupo:** el panel mostrará un selector para cada grupo de etiquetas de la colección. Cada selector permitirá elegir exactamente una de estas opciones conceptuales: «Todas», «Sin etiqueta» o una etiqueta concreta del grupo.
 - **FR-FIL-05 — Filtros AND:** todas las condiciones activas se combinarán mediante AND. La búsqueda por nombre, cuando no esté vacía, también se combinará mediante AND.
 - **FR-FIL-06 — Aplicar:** el usuario podrá aplicar las condiciones del panel de filtros mediante una acción explícita de búsqueda/aplicación.
 - **FR-FIL-07 — No guardar filtros:** las configuraciones de filtro no se guardarán como vistas persistentes. No debe existir una función de guardar/recuperar búsquedas en el MVP.
@@ -137,14 +137,14 @@ La gestión CRUD de las etiquetas está integrada en la pantalla de creación y 
 
 - **FR-SORT-01 — Configuración por colección:** cada colección tendrá su propia configuración de ordenación.
 - **FR-SORT-02 — Criterio final invariable:** toda configuración incluirá siempre, como último criterio, la fecha de creación ascendente (más antiguos primero).
-- **FR-SORT-03 — Prioridades:** antes de la fecha de creación se aplicarán, en orden, los tipos de etiquetas configurados por prioridad.
-- **FR-SORT-04 — Orden interno:** para cada tipo, el orden relativo de sus etiquetas determinará la prioridad de los elementos con etiqueta asignada.
-- **FR-SORT-05 — Sin etiqueta al final:** para un criterio de tipo de etiqueta, los elementos sin etiqueta en ese tipo se situarán después de los que sí tengan una etiqueta.
+- **FR-SORT-03 — Prioridades:** antes de la fecha de creación se aplicarán, en orden, los grupos de etiquetas configurados por prioridad.
+- **FR-SORT-04 — Orden interno:** para cada grupo, el orden relativo de sus etiquetas determinará la prioridad de los elementos con etiqueta asignada.
+- **FR-SORT-05 — Sin etiqueta al final:** para un criterio de grupo de etiquetas, los elementos sin etiqueta en ese grupo se situarán después de los que sí tengan una etiqueta.
 - **FR-SORT-06 — Persistencia:** la configuración de ordenación se conservará al cerrar y volver a abrir la aplicación.
 - **FR-SORT-07 — Aplicación universal:** la ordenación se aplicará tanto cuando no existan filtros como cuando haya filtros activos.
-- **FR-SORT-08 — Tipo nuevo:** al crear un tipo de etiqueta, se añadirá como criterio de menor prioridad que los tipos ya existentes, pero por delante del criterio fijo de fecha de creación.
-- **FR-SORT-09 — Etiqueta nueva:** al crear una etiqueta, se añadirá al final del orden de etiquetas de su tipo.
-- **FR-SORT-10 — Borrados:** eliminar un tipo o etiqueta eliminará también su entrada de la configuración de ordenación.
+- **FR-SORT-08 — Grupo nuevo:** al crear un grupo de etiquetas, se añadirá como criterio de menor prioridad que los grupos ya existentes, pero por delante del criterio fijo de fecha de creación.
+- **FR-SORT-09 — Etiqueta nueva:** al crear una etiqueta, se añadirá al final del orden de etiquetas de su grupo.
+- **FR-SORT-10 — Borrados:** eliminar un grupo o etiqueta eliminará también su entrada de la configuración de ordenación.
 
 ### Ajustes generales
 
@@ -180,7 +180,7 @@ La gestión CRUD de las etiquetas está integrada en la pantalla de creación y 
 - **NFR-TECH-03:** el formato de intercambio de datos será JSON.
 - **NFR-TECH-04 — Claridad y rendimiento:** las implementaciones priorizarán la claridad y legibilidad del código. En segundo lugar, se cuidará el rendimiento, especialmente en operaciones críticas o repetitivas. Las optimizaciones que compliquen significativamente el código deberán responder a una necesidad identificada y, cuando proceda, apoyarse en mediciones.
 - **NFR-TEST-01 — Cobertura de pruebas:** el proyecto deberá alcanzar una cobertura mínima del 60 % de líneas de código de producción, medida globalmente sobre el proyecto. El código de pruebas no forma parte del código de producción medido.
-- **NFR-SCALE-01:** el volumen orientativo esperado es de unos 200 elementos totales, 5 colecciones, 4 tipos por colección y 3 etiquetas por tipo.
+- **NFR-SCALE-01:** el volumen orientativo esperado es de unos 200 elementos totales, 5 colecciones, 4 grupos por colección y 3 etiquetas por grupo.
 
 No se establece un objetivo numérico de rendimiento para el MVP.
 
@@ -209,14 +209,14 @@ Este documento establece reglas que deben mantenerse independientemente de la pa
 ```text
 Aplicación (un único usuario local)
 └── Colección
-    ├── Tipos de etiquetas
+    ├── Grupos de etiquetas
     │   └── Etiquetas
     ├── Elementos
     │   └── Asociaciones elemento-etiqueta
     └── Configuración de ordenación
 ```
 
-Las colecciones son independientes entre sí. Dos colecciones pueden contener tipos o etiquetas con el mismo nombre; cada registro pertenece exclusivamente a su colección.
+Las colecciones son independientes entre sí. Dos colecciones pueden contener grupos o etiquetas con el mismo nombre; cada registro pertenece exclusivamente a su colección.
 
 ## 2. Reglas de nombres y unicidad
 
@@ -225,11 +225,11 @@ Las colecciones son independientes entre sí. Dos colecciones pueden contener ti
 | Recurso | Ámbito de unicidad |
 |---|---|
 | Colección | En toda la aplicación |
-| Tipo de etiqueta | Dentro de su colección |
-| Etiqueta | Dentro de su colección completa, no solamente dentro de su tipo |
+| Grupo de etiquetas | Dentro de su colección |
+| Etiqueta | Dentro de su colección completa, no solamente dentro de su grupo |
 | Elemento | Dentro de su colección |
 
-Por tanto, dos etiquetas con el mismo nombre no pueden coexistir en dos tipos distintos de la misma colección. Sí pueden existir en colecciones diferentes.
+Por tanto, dos etiquetas con el mismo nombre no pueden coexistir en dos grupos distintos de la misma colección. Sí pueden existir en colecciones diferentes.
 
 ### 2.2. Normalización acordada
 
@@ -246,50 +246,50 @@ Los espacios internos forman parte del nombre y se conservan exactamente tal com
 
 ### 2.3. Validación básica
 
-**Validación:** tras eliminar espacios exteriores, el nombre debe contener al menos un carácter y no superar los 50 caracteres. Una cadena vacía o compuesta únicamente por espacios en blanco debe rechazarse. El límite se aplica a nombres de colecciones, tipos de etiquetas, etiquetas y elementos. Los espacios internos cuentan como caracteres y se conservan exactamente; no se colapsan espacios consecutivos.
+**Validación:** tras eliminar espacios exteriores, el nombre debe contener al menos un carácter y no superar los 50 caracteres. Una cadena vacía o compuesta únicamente por espacios en blanco debe rechazarse. El límite se aplica a nombres de colecciones, grupos de etiquetas, etiquetas y elementos. Los espacios internos cuentan como caracteres y se conservan exactamente; no se colapsan espacios consecutivos.
 
-## 3. Tipos y etiquetas
+## 3. Grupos y etiquetas
 
-- Un tipo de etiqueta pertenece a exactamente una colección.
-- Todo tipo de etiqueta existente debe contener una o más etiquetas; no puede persistir un tipo sin etiquetas.
-- Una etiqueta pertenece a exactamente un tipo de etiqueta y, por transitividad, a exactamente una colección.
+- Un grupo de etiquetas pertenece a exactamente una colección.
+- Todo grupo de etiquetas existente debe contener una o más etiquetas; no puede persistir un grupo sin etiquetas.
+- Una etiqueta pertenece a exactamente un grupo de etiquetas y, por transitividad, a exactamente una colección.
 - Cada etiqueta tiene identidad estable, nombre y color de la paleta permitida.
 - Cambiar el nombre o color de una etiqueta no crea otra etiqueta ni rompe asociaciones existentes.
-- Cambiar el nombre de un tipo tampoco cambia la identidad ni las relaciones de sus etiquetas.
+- Cambiar el nombre de un grupo tampoco cambia la identidad ni las relaciones de sus etiquetas.
 - El nombre de la etiqueta es único dentro de la colección completa.
 - El color no participa en las reglas de unicidad.
-- Crear un tipo y sus etiquetas iniciales es una única operación lógica: se deben proporcionar al menos una etiqueta y el tipo junto con todas sus etiquetas se persisten en una única transacción.
-- Editar un tipo permite modificar su nombre y añadir, editar o eliminar sus etiquetas; el conjunto final de etiquetas debe contener al menos una.
-- Al eliminar una etiqueta se deben eliminar también sus asociaciones con elementos. No se puede eliminar la última etiqueta de un tipo existente; para retirar todas las etiquetas se debe eliminar el tipo completo.
-- Al crear un tipo con varias etiquetas, su orden inicial será el orden en que el usuario las añadió durante el formulario. Posteriormente, ese orden podrá modificarse desde la configuración de ordenación.
-- Las etiquetas añadidas al editar un tipo se incorporan al final del orden existente de ese tipo.
+- Crear un grupo y sus etiquetas iniciales es una única operación lógica: se deben proporcionar al menos una etiqueta y el grupo junto con todas sus etiquetas se persisten en una única transacción.
+- Editar un grupo permite modificar su nombre y añadir, editar o eliminar sus etiquetas; el conjunto final de etiquetas debe contener al menos una.
+- Al eliminar una etiqueta se deben eliminar también sus asociaciones con elementos. No se puede eliminar la última etiqueta de un grupo existente; para retirar todas las etiquetas se debe eliminar el grupo completo.
+- Al crear un grupo con varias etiquetas, su orden inicial será el orden en que el usuario las añadió durante el formulario. Posteriormente, ese orden podrá modificarse desde la configuración de ordenación.
+- Las etiquetas añadidas al editar un grupo se incorporan al final del orden existente de ese grupo.
 
 ## 4. Asignación de etiquetas a elementos
 
 - Un elemento pertenece a exactamente una colección.
-- Un elemento puede tener cero o una etiqueta asignada por cada tipo existente en su colección.
+- Un elemento puede tener cero o una etiqueta asignada por cada grupo existente en su colección.
 - No se puede asociar a un elemento una etiqueta de otra colección.
-- No se puede asignar más de una etiqueta del mismo tipo a un mismo elemento.
+- No se puede asignar más de una etiqueta del mismo grupo a un mismo elemento.
 - La ausencia de asociación representa «No seleccionada».
-- No es obligatorio que un elemento tenga una etiqueta en todos los tipos.
+- No es obligatorio que un elemento tenga una etiqueta en todos los grupos.
 - La creación de un elemento puede incluir asignaciones iniciales de etiquetas.
 - Las asignaciones pueden modificarse después desde el detalle del elemento.
 - El nombre del elemento no se puede modificar tras la creación.
 
-La restricción «máximo una etiqueta por tipo» debe ser una invariante de datos, no solo una limitación visual del selector.
+La restricción «máximo una etiqueta por grupo» debe ser una invariante de datos, no solo una limitación visual del selector.
 
 ## 5. Eliminaciones y cambios en cascada
 
-Las eliminaciones de colecciones, tipos y elementos requieren confirmación explícita. La eliminación de etiquetas se confirma mediante el guardado del formulario de edición del tipo, sin confirmación individual. La eliminación es definitiva: no hay papelera ni recuperación desde la aplicación.
+Las eliminaciones de colecciones, grupos y elementos requieren confirmación explícita. La eliminación de etiquetas se confirma mediante el guardado del formulario de edición del grupo, sin confirmación individual. La eliminación es definitiva: no hay papelera ni recuperación desde la aplicación.
 
 | Operación | Efectos obligatorios |
 |---|---|
 | Eliminar elemento | Elimina el elemento y todas sus asociaciones con etiquetas |
-| Eliminar etiqueta | Elimina la etiqueta y todas sus asociaciones de elementos que la utilizaban, siempre que el tipo conserve al menos una etiqueta |
-| Eliminar tipo | Elimina el tipo, todas sus etiquetas y todas las asociaciones relacionadas; esta eliminación completa sí puede retirar todas las etiquetas del tipo |
-| Eliminar colección | Elimina sus elementos, tipos, etiquetas y todas las asociaciones/configuraciones dependientes |
+| Eliminar etiqueta | Elimina la etiqueta y todas sus asociaciones de elementos que la utilizaban, siempre que el grupo conserve al menos una etiqueta |
+| Eliminar grupo | Elimina el grupo, todas sus etiquetas y todas las asociaciones relacionadas; esta eliminación completa sí puede retirar todas las etiquetas del grupo |
+| Eliminar colección | Elimina sus elementos, grupos, etiquetas y todas las asociaciones/configuraciones dependientes |
 
-Editar el nombre/color de una etiqueta no elimina ni modifica las asociaciones. Editar el nombre de una colección o tipo conserva sus hijos.
+Editar el nombre/color de una etiqueta no elimina ni modifica las asociaciones. Editar el nombre de una colección o grupo conserva sus hijos.
 
 ## 6. Configuración de ordenación
 
@@ -303,29 +303,29 @@ El criterio funcional «Fecha de creación» es obligatorio, permanente y siempr
 
 No se almacenará un atributo temporal de creación en `Item`. La implementación técnica de este criterio será `Item.id ASC`: dado que los IDs se generan con `INTEGER PRIMARY KEY AUTOINCREMENT`, su orden ascendente representa el orden de inserción de los elementos existentes. El criterio es implícito y no se muestra en la interfaz.
 
-### 6.2. Prioridad de tipos
+### 6.2. Prioridad de grupos
 
-Los tipos de etiquetas se ordenan por prioridad. El usuario puede cambiar esa prioridad.
+Los grupos de etiquetas se ordenan por prioridad. El usuario puede cambiar esa prioridad.
 
-Al crear una colección nueva no existen tipos, por lo que la configuración contiene solo fecha de creación.
+Al crear una colección nueva no existen grupos, por lo que la configuración contiene solo fecha de creación.
 
-Al crear un tipo de etiqueta nuevo, este se inserta en la última posición entre los tipos de etiqueta, inmediatamente antes del criterio fijo de fecha de creación. Por tanto:
+Al crear un grupo de etiquetas nuevo, este se inserta en la última posición entre los grupos de etiqueta, inmediatamente antes del criterio fijo de fecha de creación. Por tanto:
 
 ```text
-Antes de crear el nuevo tipo:
-  Tipo A → Tipo B → Fecha de creación
+Antes de crear el nuevo grupo:
+  Grupo A → Grupo B → Fecha de creación
 
-Después de crear Tipo C:
-  Tipo A → Tipo B → Tipo C → Fecha de creación
+Después de crear Grupo C:
+  Grupo A → Grupo B → Grupo C → Fecha de creación
 ```
 
-Los tipos previamente existentes conservan su prioridad. El nuevo tipo tiene menor prioridad que todos ellos y mayor prioridad que la fecha.
+Los grupos previamente existentes conservan su prioridad. El nuevo grupo tiene menor prioridad que todos ellos y mayor prioridad que la fecha.
 
-### 6.3. Prioridad de etiquetas dentro de un tipo
+### 6.3. Prioridad de etiquetas dentro de un grupo
 
-- Cada tipo dispone de un orden de sus etiquetas.
+- Cada grupo dispone de un orden de sus etiquetas.
 - El usuario puede reordenar esas etiquetas.
-- Una etiqueta nueva se añade al final del orden de su tipo.
+- Una etiqueta nueva se añade al final del orden de su grupo.
 - Renombrar o cambiar el color de una etiqueta no cambia su posición.
 - Eliminar una etiqueta elimina su posición de la configuración.
 
@@ -333,18 +333,18 @@ Los tipos previamente existentes conservan su prioridad. El nuevo tipo tiene men
 
 La ordenación de elementos es lexicográfica y sigue esta secuencia:
 
-1. Primer tipo de etiqueta configurado.
-2. Segundo tipo de etiqueta configurado.
-3. Siguientes tipos de etiqueta, en su orden de prioridad.
+1. Primer grupo de etiquetas configurado.
+2. Segundo grupo de etiquetas configurado.
+3. Siguientes grupos de etiqueta, en su orden de prioridad.
 4. Fecha de creación ascendente, como criterio final obligatorio.
 
-Para cada tipo:
+Para cada grupo:
 
-- Las etiquetas asignadas se comparan según el orden de etiquetas de ese tipo.
-- Un elemento sin etiqueta en ese tipo se coloca después de los elementos que sí tienen etiqueta en ese tipo.
+- Las etiquetas asignadas se comparan según el orden de etiquetas de ese grupo.
+- Un elemento sin etiqueta en ese grupo se coloca después de los elementos que sí tienen etiqueta en ese grupo.
 - Si dos elementos empatan en el criterio actual, se continúa con el siguiente criterio.
 
-Ejemplo: si dos elementos no tienen etiqueta en Visualización, se comparan por el siguiente tipo configurado; si también empatan, se utiliza el criterio funcional «Fecha de creación», implementado mediante `Item.id ASC`. Como cada ID es único dentro de la tabla de elementos, este criterio proporciona un orden total entre los elementos existentes.
+Ejemplo: si dos elementos no tienen etiqueta en Visualización, se comparan por el siguiente grupo configurado; si también empatan, se utiliza el criterio funcional «Fecha de creación», implementado mediante `Item.id ASC`. Como cada ID es único dentro de la tabla de elementos, este criterio proporciona un orden total entre los elementos existentes.
 
 El resultado de este algoritmo se materializa en `Item.position`, único dentro de cada colección. Las consultas de listado recuperan los elementos mediante `ORDER BY position ASC`, sin volver a calcular la ordenación lexicográfica.
 
@@ -357,27 +357,27 @@ La misma configuración se aplica al listado de la colección tanto cuando no ha
 ### 7.1. Condiciones disponibles
 
 - Coincidencia parcial del nombre del elemento (si el texto de búsqueda no está vacío).
-- Una condición por cada tipo de etiqueta.
+- Una condición por cada grupo de etiquetas.
 
-Para cada tipo, el selector ofrece tres clases de selección:
+Para cada grupo, el selector ofrece tres clases de selección:
 
-- **Todas:** no añade condición para ese tipo. Incluye elementos con etiqueta y sin etiqueta.
-- **Sin etiqueta:** solo incluye elementos que no tienen asociación para ese tipo.
-- **Etiqueta concreta:** solo incluye elementos cuya etiqueta asignada en ese tipo es la seleccionada.
+- **Todas:** no añade condición para ese grupo. Incluye elementos con etiqueta y sin etiqueta.
+- **Sin etiqueta:** solo incluye elementos que no tienen asociación para ese grupo.
+- **Etiqueta concreta:** solo incluye elementos cuya etiqueta asignada en ese grupo es la seleccionada.
 
 ### 7.2. Combinación
 
 Todas las condiciones activas se combinan mediante AND:
 
 - Nombre AND Visualización AND Valoración AND …
-- Si un selector está en «Todas», ese tipo no añade condición.
-- Cada tipo permite como máximo una selección de filtro, por lo que no existe OR entre varias etiquetas de un mismo tipo.
+- Si un selector está en «Todas», ese grupo no añade condición.
+- Cada grupo permite como máximo una selección de filtro, por lo que no existe OR entre varias etiquetas de un mismo grupo.
 
 Ejemplo: `Nombre contiene "Toy"` AND `Visualización = Vista` AND `Valoración = 5 estrellas`.
 
 ### 7.3. Estado inicial
 
-Cuando no hay filtros activos, cada selector comienza en «Todas». Al volver a abrir el panel, cada selector muestra el filtro activo de su tipo; las modificaciones solo se aplican al confirmar. La opción «Sin etiqueta» es distinta de «Todas».
+Cuando no hay filtros activos, cada selector comienza en «Todas». Al volver a abrir el panel, cada selector muestra el filtro activo de su grupo; las modificaciones solo se aplican al confirmar. La opción «Sin etiqueta» es distinta de «Todas».
 
 Los filtros no se guardan como vistas persistentes en el MVP.
 
@@ -417,7 +417,7 @@ Este documento recoge la estructura de pantallas acordada. No constituye un dise
 - El fondo y apariencia predeterminados son oscuros.
 - Debe existir una alternativa de tema claro, accesible desde los ajustes generales.
 - La paleta de etiquetas será predefinida y adecuada para ambos temas.
-- La navegación debe ser sencilla y centrada en el flujo colecciones → elementos → tipos de etiquetas, con la gestión CRUD de etiquetas integrada en la pantalla de creación y edición de cada tipo.
+- La navegación debe ser sencilla y centrada en el flujo colecciones → elementos → grupos de etiquetas, con la gestión CRUD de etiquetas integrada en la pantalla de creación y edición de cada grupo.
 - Todas las pantallas de la aplicación, excepto la lista inicial de colecciones, deben disponer de una acción visible para volver a la pantalla anterior.
 - El diseño debe ser responsive y adaptarse a los diferentes tamaños de pantalla de los móviles Android, sin solapamientos ni contenido inaccesible. El alcance no incluye tablets.
 - Los nombres de entidades y componentes del código se escribirán en inglés.
@@ -435,7 +435,7 @@ flowchart TD
     A -->|Icono de ajustes| S[Menú desplegable de ajustes]
     C -->|Crear elemento| D[Crear elemento]
     C -->|Pulsar elemento| E[Detalle del elemento]
-    C -->|Gestionar tipos y etiquetas| F["Gestión de tipos de etiquetas (etiquetas integradas)"]
+    C -->|Gestionar grupos y etiquetas| F["Gestión de grupos de etiquetas (etiquetas integradas)"]
     C -->|Configurar ordenación| G[Configuración de ordenación]
     C -->|Buscar / filtrar| C
     D -->|Guardar| C
@@ -478,7 +478,7 @@ La acción para acceder a la configuración de ordenación está ubicada en la p
 - Acción para abrir el panel de filtros por etiquetas.
 - Acción para limpiar búsqueda y filtros, visible únicamente cuando exista algún criterio de búsqueda o filtrado activo y situada junto al control de filtros.
 - Acción para crear un elemento.
-- Acción para gestionar tipos de etiquetas y etiquetas.
+- Acción para gestionar grupos de etiquetas y etiquetas.
 - Acción para abrir la configuración de ordenación.
 
 La acción para acceder a la configuración de ordenación está ubicada en esta pantalla.
@@ -488,9 +488,9 @@ La acción para acceder a la configuración de ordenación está ubicada en esta
 - El usuario escribe en el buscador visible para filtrar por coincidencia parcial del nombre.
 - La búsqueda ignora mayúsculas/minúsculas y diferencias de acentuación diacrítica, pero distingue `n` de `ñ`.
 - Al pulsar el control de filtros se abre un panel independiente de filtros por etiquetas.
-- El panel contiene un selector para cada tipo de etiqueta.
-- Los valores disponibles en cada selector son «Todas», «Sin etiqueta» y todas las etiquetas de ese tipo.
-- Si no hay filtros activos, el estado inicial es «Todas» para todos los tipos. Al abrir el panel con filtros activos, se muestran las selecciones aplicadas.
+- El panel contiene un selector para cada grupo de etiquetas.
+- Los valores disponibles en cada selector son «Todas», «Sin etiqueta» y todas las etiquetas de ese grupo.
+- Si no hay filtros activos, el estado inicial es «Todas» para todos los grupos. Al abrir el panel con filtros activos, se muestran las selecciones aplicadas.
 - El usuario aplica los filtros mediante una acción explícita.
 - Los filtros elegidos se combinan mediante AND con el texto de búsqueda.
 - La ordenación se conserva sobre el resultado filtrado.
@@ -504,8 +504,8 @@ La acción para acceder a la configuración de ordenación está ubicada en esta
 ### Contenido
 
 - Campo para introducir el nombre del elemento.
-- Un selector opcional para cada tipo de etiqueta existente en la colección.
-- En cada tipo se puede elegir una etiqueta o dejarlo sin selección.
+- Un selector opcional para cada grupo de etiquetas existente en la colección.
+- En cada grupo se puede elegir una etiqueta o dejarlo sin selección.
 - Acción para confirmar la creación.
 
 ### Comportamiento
@@ -521,18 +521,18 @@ La acción para acceder a la configuración de ordenación está ubicada en esta
 ### Contenido
 
 - Nombre del elemento como título, no editable.
-- Una fila/sección por cada tipo de etiqueta de la colección.
+- Una fila/sección por cada grupo de etiquetas de la colección.
 - Cada fila muestra la etiqueta seleccionada o «No seleccionada».
 - Acción para eliminar el elemento.
 
 ### Edición de etiquetas
 
-Al pulsar una fila/tipo:
+Al pulsar una fila/grupo:
 
-- Se muestra un desplegable o selector con todas las etiquetas de ese tipo.
+- Se muestra un desplegable o selector con todas las etiquetas de ese grupo.
 - Se incluye una opción «No seleccionada» para retirar una asociación existente.
-- La selección debe impedir elegir etiquetas de otros tipos.
-- Solo puede quedar una etiqueta seleccionada por tipo.
+- La selección debe impedir elegir etiquetas de otros grupos.
+- Solo puede quedar una etiqueta seleccionada por grupo.
 - Al seleccionar una opción distinta de la asignada previamente, o «No seleccionada», el cambio se guarda inmediatamente en la base de datos. No se requiere una acción posterior de guardado.
 
 ### Eliminación
@@ -540,47 +540,47 @@ Al pulsar una fila/tipo:
 - La acción de eliminar solicita confirmación.
 - Si el usuario confirma, el elemento y todas sus asociaciones se eliminan definitivamente.
 
-## 7. Pantalla 5 — Visualización y edición de tipos de etiquetas
+## 7. Pantalla 5 — Visualización y edición de grupos de etiquetas
 
-Esta es la única pantalla para gestionar tipos de etiquetas y las etiquetas que pertenecen a ellos. No existe una pantalla independiente para la gestión CRUD de etiquetas.
+Esta es la única pantalla para gestionar grupos de etiquetas y las etiquetas que pertenecen a ellos. No existe una pantalla independiente para la gestión CRUD de etiquetas.
 
-### Lista de tipos
+### Lista de grupos
 
-- Listar los tipos existentes en la colección.
-- Permitir crear un tipo nuevo.
-- Permitir abrir un tipo existente para editarlo.
-- Permitir eliminar un tipo completo con confirmación.
+- Listar los grupos existentes en la colección.
+- Permitir crear un grupo nuevo.
+- Permitir abrir un grupo existente para editarlo.
+- Permitir eliminar un grupo completo con confirmación.
 
-### Crear un tipo
+### Crear un grupo
 
-- El usuario introduce el nombre del tipo.
+- El usuario introduce el nombre del grupo.
 - Dentro del mismo formulario añade una o más etiquetas.
 - Cada etiqueta requiere un nombre y un color seleccionado de la paleta predefinida.
 - No se puede completar la creación sin al menos una etiqueta.
 - Cuando se añaden varias etiquetas, el orden inicial será el mismo en que se incorporaron al formulario.
-- El tipo y todas sus etiquetas iniciales se crean como una única operación lógica.
+- El grupo y todas sus etiquetas iniciales se crean como una única operación lógica.
 
-### Editar un tipo
+### Editar un grupo
 
-- El usuario puede modificar el nombre del tipo.
-- Se muestran todas las etiquetas que pertenecen al tipo.
+- El usuario puede modificar el nombre del grupo.
+- Se muestran todas las etiquetas que pertenecen al grupo.
 - Desde esta misma pantalla puede añadir nuevas etiquetas con nombre y color, modificar el nombre y/o color de las existentes y eliminar etiquetas.
 - Retirar una etiqueta es un cambio pendiente, sin confirmación individual. Al guardar el formulario se eliminan la etiqueta y sus asociaciones y se actualiza el orden afectado en la misma transacción; al cancelar o abandonar el formulario no se aplica ningún cambio pendiente.
-- No se puede guardar la edición si el resultado deja el tipo sin etiquetas.
+- No se puede guardar la edición si el resultado deja el grupo sin etiquetas.
 - Las etiquetas modificadas conservan su identidad y sus relaciones con elementos.
 - Las etiquetas añadidas durante la edición se incorporan al final del orden existente.
 
 ### Orden de las etiquetas
 
-La gestión CRUD de etiquetas se realiza en esta pantalla, pero su prioridad de ordenación se modifica exclusivamente desde la pantalla de configuración de ordenación, mediante arrastrar y soltar. El orden inicial de las etiquetas de un tipo nuevo es el orden en que se añadieron en su formulario de creación.
+La gestión CRUD de etiquetas se realiza en esta pantalla, pero su prioridad de ordenación se modifica exclusivamente desde la pantalla de configuración de ordenación, mediante arrastrar y soltar. El orden inicial de las etiquetas de un grupo nuevo es el orden en que se añadieron en su formulario de creación.
 
-### Eliminación de tipos
+### Eliminación de grupos
 
-- Eliminar un tipo completo requiere confirmación.
-- Si se confirma, se eliminan el tipo, todas sus etiquetas y todas las asociaciones correspondientes.
-- La regla de conservar al menos una etiqueta se aplica mientras el tipo exista; no impide eliminar el tipo completo.
+- Eliminar un grupo completo requiere confirmación.
+- Si se confirma, se eliminan el grupo, todas sus etiquetas y todas las asociaciones correspondientes.
+- La regla de conservar al menos una etiqueta se aplica mientras el grupo exista; no impide eliminar el grupo completo.
 
-La creación y todos los cambios guardados del tipo y sus etiquetas, incluidas las eliminaciones, deben validarse y persistirse de forma transaccional.
+La creación y todos los cambios guardados del grupo y sus etiquetas, incluidas las eliminaciones, deben validarse y persistirse de forma transaccional.
 
 ## 8. Pantalla 6 — Configuración de ordenación
 
@@ -588,12 +588,12 @@ La configuración es propia de cada colección.
 
 Debe permitir:
 
-1. Reordenar los tipos de etiquetas por prioridad.
-2. Reordenar las etiquetas dentro de cada tipo.
+1. Reordenar los grupos de etiquetas por prioridad.
+2. Reordenar las etiquetas dentro de cada grupo.
 
 El orden de inserción permanece siempre como último criterio implícito y no se muestra en la interfaz.
 
-La interacción para modificar las prioridades de los tipos y el orden de las etiquetas dentro de cada tipo será mediante arrastrar y soltar. Al guardar, la nueva prioridad se aplica al listado de la colección, con o sin filtros.
+La interacción para modificar las prioridades de los grupos y el orden de las etiquetas dentro de cada grupo será mediante arrastrar y soltar. Al guardar, la nueva prioridad se aplica al listado de la colección, con o sin filtros.
 
 ## 9. Menú desplegable de ajustes
 
@@ -611,8 +611,8 @@ La implementación debe contemplar al menos:
 
 - Lista vacía de colecciones.
 - Colección sin elementos.
-- Colección sin tipos de etiquetas.
-- Formulario de creación o edición de tipo sin etiquetas añadidas todavía; no permite completar la operación hasta incorporar al menos una etiqueta.
+- Colección sin grupos de etiquetas.
+- Formulario de creación o edición de grupo sin etiquetas añadidas todavía; no permite completar la operación hasta incorporar al menos una etiqueta.
 - Elemento sin ninguna etiqueta.
 - Búsqueda sin resultados.
 - Filtro sin resultados.
@@ -649,9 +649,9 @@ Reglas:
 - El nombre debe ser único globalmente según las reglas de normalización.
 - Contiene cero o más `TagType`.
 - Contiene cero o más `Item`.
-- Tiene una configuración de ordenación siempre existente, representada por el orden de los tipos y el criterio de fecha fijo.
+- Tiene una configuración de ordenación siempre existente, representada por el orden de los grupos y el criterio de fecha fijo.
 
-### TagType (Tipo de etiqueta)
+### TagType (Grupo de etiquetas)
 
 Representa una dimensión de clasificación de una colección, por ejemplo «Visualización» o «Valoración».
 
@@ -659,17 +659,17 @@ Atributos lógicos:
 - `id: Long`: clave primaria autogenerada.
 - `collectionId: Long`.
 - `name`.
-- `priorityOrder`: posición relativa del tipo en la configuración de ordenación.
+- `priorityOrder`: posición relativa del grupo en la configuración de ordenación.
 
 Reglas:
 - Pertenece a exactamente una colección.
 - El nombre debe ser único dentro de la colección según las reglas de normalización.
-- Contiene una o más `Tag`; un tipo sin etiquetas no es un estado persistente válido.
-- Al crearse, se añade al final de las prioridades de tipos, antes de la fecha de creación fija.
+- Contiene una o más `Tag`; un grupo sin etiquetas no es un estado persistente válido.
+- Al crearse, se añade al final de las prioridades de grupos, antes de la fecha de creación fija.
 
 ### Tag (Etiqueta)
 
-Representa un valor seleccionable dentro de un tipo.
+Representa un valor seleccionable dentro de un grupo.
 
 Atributos lógicos:
 - `id: Long`: clave primaria autogenerada.
@@ -677,13 +677,13 @@ Atributos lógicos:
 - La colección a la que pertenece se obtiene a través de `TagType.collectionId`; no se almacena un `collectionId` redundante en `Tag`.
 - `name`.
 - `color`: identificador de texto estable y obligatorio que referencia un color de la paleta definida en la implementación. No almacena los valores hexadecimales ni la definición visual del color.
-- `priorityOrder`: posición relativa dentro de las etiquetas de su tipo.
+- `priorityOrder`: posición relativa dentro de las etiquetas de su grupo.
 
 Reglas:
-- Pertenece a exactamente un tipo y, por transitividad, a una colección.
-- El nombre debe ser único dentro de toda la colección, incluso entre tipos diferentes, según las reglas de normalización.
+- Pertenece a exactamente un grupo y, por transitividad, a una colección.
+- El nombre debe ser único dentro de toda la colección, incluso entre grupos diferentes, según las reglas de normalización.
 - El color debe pertenecer a la paleta aprobada.
-- Al crearse, se añade al final del orden de su tipo.
+- Al crearse, se añade al final del orden de su grupo.
 
 ### Item (Elemento)
 
@@ -699,7 +699,7 @@ Reglas:
 - Pertenece a exactamente una colección.
 - El nombre debe ser único dentro de esa colección según las reglas de normalización.
 - El nombre no puede editarse tras la creación.
-- Puede tener cero o más asociaciones de etiqueta, con como máximo una por cada tipo.
+- Puede tener cero o más asociaciones de etiqueta, con como máximo una por cada grupo.
 - `position` es un dato derivado de las asignaciones, las prioridades y `Item.id`; su valor debe ser único dentro de la colección y respetar el orden lexicográfico acordado.
 
 ### ItemTag (Asociación elemento-etiqueta)
@@ -708,14 +708,14 @@ Relaciona un elemento con una etiqueta seleccionada.
 
 Atributos lógicos:
 - `itemId`: identificador del elemento; forma parte de la clave primaria compuesta.
-- `tagTypeId`: identificador del tipo de etiqueta; forma parte de la clave primaria compuesta.
+- `tagTypeId`: identificador del grupo de etiquetas; forma parte de la clave primaria compuesta.
 - `tagId`: identificador de la etiqueta seleccionada.
 
 Reglas:
-- La clave primaria es compuesta por (`itemId`, `tagTypeId`), de modo que un elemento solo puede tener una asociación por tipo.
-- `tagId` y `tagTypeId` deben identificar conjuntamente una etiqueta y el tipo al que realmente pertenece.
+- La clave primaria es compuesta por (`itemId`, `tagTypeId`), de modo que un elemento solo puede tener una asociación por grupo.
+- `tagId` y `tagTypeId` deben identificar conjuntamente una etiqueta y el grupo al que realmente pertenece.
 - Cada asociación conecta un elemento y una etiqueta de la misma colección. Como `collectionId` no se almacena en `ItemTag` ni en `Tag`, la capa de aplicación debe obtener la colección de la etiqueta a través de `Tag.tagTypeId` → `TagType.collectionId` y comprobar que coincide con `Item.collectionId` antes de insertar o modificar la asociación, dentro de la misma transacción.
-- La ausencia de fila significa que el elemento no tiene etiqueta seleccionada para ese tipo.
+- La ausencia de fila significa que el elemento no tiene etiqueta seleccionada para ese grupo.
 
 ## 2. Diagrama entidad-relación
 
@@ -764,29 +764,29 @@ La relación de `ItemTag` con `Tag` utiliza una clave foránea compuesta por (`t
 - `Collection 1 — N TagType`.
 - `Collection 1 — N Item`.
 - `TagType 1 — 1..N Tag`.
-- `Item N — M Tag` mediante `ItemTag`, restringido a una etiqueta por tipo para cada elemento.
-- Un elemento no tiene una fila de asociación para tipos no seleccionados.
+- `Item N — M Tag` mediante `ItemTag`, restringido a una etiqueta por grupo para cada elemento.
+- Un elemento no tiene una fila de asociación para grupos no seleccionados.
 
 Reglas de unicidad de nombres (gestionadas por la capa de aplicación):
 
 - `Collection`: nombre único en toda la aplicación.
 - `TagType`: nombre único dentro de su colección.
-- `Tag`: nombre único dentro de su colección completa, independientemente del tipo al que pertenezca.
+- `Tag`: nombre único dentro de su colección completa, independientemente del grupo al que pertenezca.
 - `Item`: nombre único dentro de su colección.
 
 La capa de aplicación comprobará estas reglas mediante la normalización temporal de los nombres. No se definirán restricciones `UNIQUE` en SQLite para los nombres.
 
-La clave primaria de `ItemTag` es compuesta por (`itemId`, `tagTypeId`). Esta clave garantiza que no pueda existir más de una asociación para un mismo elemento y tipo de etiqueta.
+La clave primaria de `ItemTag` es compuesta por (`itemId`, `tagTypeId`). Esta clave garantiza que no pueda existir más de una asociación para un mismo elemento y grupo de etiquetas.
 
 La tabla `ItemTag` debe tener:
 - Una clave foránea de `itemId` a `Item.id`, con eliminación en cascada.
-- Una clave foránea compuesta de (`tagId`, `tagTypeId`) a (`Tag.id`, `Tag.tagTypeId`), con eliminación en cascada. Esta relación garantiza que la etiqueta seleccionada pertenece al tipo indicado.
+- Una clave foránea compuesta de (`tagId`, `tagTypeId`) a (`Tag.id`, `Tag.tagTypeId`), con eliminación en cascada. Esta relación garantiza que la etiqueta seleccionada pertenece al grupo indicado.
 
 Para que SQLite admita la clave foránea compuesta, `Tag` debe declarar también una restricción o índice único sobre (`id`, `tagTypeId`), aunque `id` ya sea su clave primaria individual.
 
 La coincidencia entre la colección del elemento y la colección de la etiqueta no queda garantizada mediante las claves foráneas de `ItemTag`, ya que esta tabla no almacena `collectionId` y `Tag` tampoco almacena ese dato redundante. La capa de aplicación debe obtener la colección de la etiqueta mediante `Tag.tagTypeId` → `TagType.collectionId` y comprobar que `Item.collectionId == TagType.collectionId` antes de insertar o modificar una asociación, dentro de la misma transacción.
 
-La cardinalidad mínima de una etiqueta por tipo no queda garantizada por una clave foránea ordinaria. La capa de dominio/repositorio debe validarla en las operaciones transaccionales de creación, edición e importación; nunca debe confirmarse un estado persistido con un tipo sin etiquetas.
+La cardinalidad mínima de una etiqueta por grupo no queda garantizada por una clave foránea ordinaria. La capa de dominio/repositorio debe validarla en las operaciones transaccionales de creación, edición e importación; nunca debe confirmarse un estado persistido con un grupo sin etiquetas.
 
 ## 4. Propuesta de esquema físico Room/SQLite
 
@@ -798,14 +798,14 @@ Para `collections`, `tag_types`, `tags` e `items`, la columna `id` debe declarar
 |---|---|---|
 | `collections` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `name` | `id` Kotlin `Long`; unicidad del nombre gestionada por la capa de aplicación |
 | `tag_types` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `collection_id`, `name`, `priority_order` | `id` Kotlin `Long`; FK a collection ON DELETE CASCADE; unicidad del nombre gestionada por la capa de aplicación dentro de la colección |
-| `tags` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `tag_type_id`, `name`, `color`, `priority_order` | `id` Kotlin `Long`; FK a tipo; la colección se obtiene a través de `tag_type_id` y `tag_types.collection_id`; `UNIQUE(id, tag_type_id)` para poder ser destino de la FK compuesta de `item_tags`; unicidad del nombre gestionada por la capa de aplicación dentro de la colección completa |
+| `tags` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `tag_type_id`, `name`, `color`, `priority_order` | `id` Kotlin `Long`; FK a grupo; la colección se obtiene a través de `tag_type_id` y `tag_types.collection_id`; `UNIQUE(id, tag_type_id)` para poder ser destino de la FK compuesta de `item_tags`; unicidad del nombre gestionada por la capa de aplicación dentro de la colección completa |
 | `items` | `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, `collection_id`, `name`, `position INTEGER NOT NULL` | `id` y `position` Kotlin `Long`; FK a collection ON DELETE CASCADE; índice compuesto no único (`collection_id`, `position`); unicidad de `position` dentro de la colección mantenida por la capa de aplicación; unicidad del nombre gestionada por la capa de aplicación dentro de la colección |
 | `item_tags` | `item_id INTEGER NOT NULL`, `tag_type_id INTEGER NOT NULL`, `tag_id INTEGER NOT NULL` | Sin ID sustituto; `PRIMARY KEY(item_id, tag_type_id)`; FK `item_id` a `items(id)` y FK compuesta `(tag_id, tag_type_id)` a `tags(id, tag_type_id)`, ambas con eliminación en cascada |
 
 Además de los índices explícitos de `tags(id, tag_type_id)` e `items(collection_id, position)` indicados arriba, la implementación declara los siguientes índices no únicos para las columnas hijas de claves foráneas:
 
-- `tag_types(collection_id)`: facilita localizar los tipos de una colección y sus filas hijas al eliminar la colección.
-- `tags(tag_type_id)`: facilita localizar las etiquetas de un tipo y sus filas hijas al eliminar el tipo. El índice único `(id, tag_type_id)` no sustituye este acceso por `tag_type_id` porque esa columna no es su prefijo inicial.
+- `tag_types(collection_id)`: facilita localizar los grupos de una colección y sus filas hijas al eliminar la colección.
+- `tags(tag_type_id)`: facilita localizar las etiquetas de un grupo y sus filas hijas al eliminar el grupo. El índice único `(id, tag_type_id)` no sustituye este acceso por `tag_type_id` porque esa columna no es su prefijo inicial.
 - `item_tags(tag_id, tag_type_id)`: facilita localizar las asociaciones de una etiqueta al comprobar la clave foránea compuesta y propagar su eliminación. La clave primaria `(item_id, tag_type_id)` cubre el acceso por `item_id`, pero no el acceso por `tag_id`.
 
 Estos índices favorecen consultas y comprobaciones de integridad sin imponer unicidad adicional. Suponen espacio adicional y trabajo de mantenimiento al escribir; no se ha medido una mejora de rendimiento concreta.
@@ -813,9 +813,9 @@ Estos índices favorecen consultas y comprobaciones de integridad sin imponer un
 ### Notas de integridad
 
 1. La capa de aplicación debe impedir que una etiqueta se asigne a un elemento de otra colección. Como `collection_id` no se almacena en `item_tags` ni en `tags`, debe obtener la colección de la etiqueta mediante la relación `tags.tag_type_id` → `tag_types.id` y comparar `items.collection_id` con `tag_types.collection_id` antes de insertar o modificar la asociación. La comprobación debe realizarse dentro de la misma transacción.
-2. `PRIMARY KEY(item_id, tag_type_id)` impide que un elemento tenga dos etiquetas del mismo tipo, incluso si una operación llega desde una ruta distinta de la UI.
-3. La FK compuesta `(tag_id, tag_type_id)` a `tags(id, tag_type_id)` impide que la asociación indique un tipo distinto del tipo real de la etiqueta. La tabla `tags` debe declarar `UNIQUE(id, tag_type_id)` para habilitar esta referencia compuesta.
-4. Las eliminaciones deben propagarse mediante claves foráneas `ON DELETE CASCADE` o una estrategia transaccional equivalente bien probada. En particular, eliminar un elemento elimina sus asociaciones; eliminar una etiqueta elimina las asociaciones que la referencian; y eliminar un tipo elimina sus etiquetas y, por cascada, sus asociaciones.
+2. `PRIMARY KEY(item_id, tag_type_id)` impide que un elemento tenga dos etiquetas del mismo grupo, incluso si una operación llega desde una ruta distinta de la UI.
+3. La FK compuesta `(tag_id, tag_type_id)` a `tags(id, tag_type_id)` impide que la asociación indique un grupo distinto del grupo real de la etiqueta. La tabla `tags` debe declarar `UNIQUE(id, tag_type_id)` para habilitar esta referencia compuesta.
+4. Las eliminaciones deben propagarse mediante claves foráneas `ON DELETE CASCADE` o una estrategia transaccional equivalente bien probada. En particular, eliminar un elemento elimina sus asociaciones; eliminar una etiqueta elimina las asociaciones que la referencian; y eliminar un grupo elimina sus etiquetas y, por cascada, sus asociaciones.
 5. La configuración de ordenación se persistirá mediante `priority_order` en `tag_types` y `priority_order` en `tags`. No se creará una tabla `OrderConfiguration`.
 6. El criterio funcional «Fecha de creación» es implícito, fijo y no editable; se implementa mediante `items.id ASC`, por lo que no requiere un atributo temporal ni una fila configurable.
 7. Para las entidades `Collection`, `TagType`, `Tag` e `Item`, el SQL generado debe declarar `id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`. No se permite omitir `AUTOINCREMENT`.
@@ -853,17 +853,17 @@ Tanto en operaciones normales de creación como durante la importación, Room so
 
 ## 7. Persistencia de ordenación
 
-La prioridad de tipos y etiquetas se conserva en sus respectivas columnas de orden. Para cada colección:
+La prioridad de grupos y etiquetas se conserva en sus respectivas columnas de orden. Para cada colección:
 
 - La lista ordenada de `TagType.priorityOrder` define la prioridad de dimensiones.
-- Dentro de cada tipo, `Tag.priorityOrder` define el ranking de etiquetas.
+- Dentro de cada grupo, `Tag.priorityOrder` define el ranking de etiquetas.
 - El criterio funcional «Fecha de creación» se añade siempre como último criterio implícito y se implementa técnicamente mediante `Item.id ASC`.
 
 ### 7.1. Asignación de prioridades
 
-- Las prioridades son enteros únicos dentro de su ámbito: tipos de una colección y etiquetas de un tipo. Los valores menores tienen mayor prioridad.
+- Las prioridades son enteros únicos dentro de su ámbito: grupos de una colección y etiquetas de un grupo. Los valores menores tienen mayor prioridad.
 - Al crear o reordenar una colección, las prioridades nuevas o reasignadas se generan sin reservar huecos deliberadamente. Al añadir al final se utiliza la prioridad máxima existente más uno (o uno si no hay registros).
-- La eliminación de un tipo o etiqueta puede dejar huecos en las prioridades restantes; no es obligatorio compactarlas si su orden relativo se conserva.
+- La eliminación de un grupo o etiqueta puede dejar huecos en las prioridades restantes; no es obligatorio compactarlas si su orden relativo se conserva.
 - Al guardar una reordenación explícita, se asignan prioridades consecutivas desde uno en cada colección reordenada.
 
 ### 7.2. Materialización del orden de elementos
@@ -871,7 +871,7 @@ La prioridad de tipos y etiquetas se conserva en sus respectivas columnas de ord
 - `Item.position` se persiste como entero `Long` positivo y su unicidad dentro de cada colección se garantiza en la capa de aplicación. No es una preferencia independiente ni editable por el usuario.
 - Al crear un elemento o cambiar o retirar sus asignaciones, se calcula el orden lexicográfico de la colección y se actualizan las posiciones necesarias. Se permite recalcular todas las posiciones de la colección, asignando valores consecutivos desde uno; no se reservan huecos para futuras inserciones.
 - Al eliminar un elemento no es necesario modificar las posiciones restantes; los huecos resultantes son válidos.
-- Al eliminar etiquetas o tipos, o guardar una modificación de prioridades, se recalcula el orden de la colección afectada y se actualizan las posiciones necesarias. Crear tipos o etiquetas sin asignaciones, o cambiar sus nombres o colores, no requiere actualizar posiciones si el orden relativo de los elementos no cambia.
+- Al eliminar etiquetas o grupos, o guardar una modificación de prioridades, se recalcula el orden de la colección afectada y se actualizan las posiciones necesarias. Crear grupos o etiquetas sin asignaciones, o cambiar sus nombres o colores, no requiere actualizar posiciones si el orden relativo de los elementos no cambia.
 - El cálculo y la persistencia de posiciones deben completarse dentro de la misma transacción que la operación que afecta al orden. No se debe confirmar un estado con posiciones que contradigan el orden lexicográfico.
 - Las consultas de listado usarán `WHERE collection_id = :collectionId ORDER BY position ASC`, aprovechando el índice compuesto (`collection_id`, `position`). Los filtros conservan el orden relativo y no modifican las posiciones persistidas.
 
@@ -880,13 +880,13 @@ La prioridad de tipos y etiquetas se conserva en sus respectivas columnas de ord
 El repositorio necesitará soportar como mínimo:
 
 - Listar colecciones por orden de creación ascendente, utilizando `Collection.id ASC` como criterio técnico.
-- Listar tipos de una colección por prioridad de ordenación.
-- Listar etiquetas de un tipo por su orden.
+- Listar grupos de una colección por prioridad de ordenación.
+- Listar etiquetas de un grupo por su orden.
 - Listar elementos de una colección con sus asignaciones, recuperando los elementos de la base de datos mediante `ORDER BY position ASC`.
 - Buscar elementos por coincidencia parcial normalizada del nombre, realizando la normalización y comparación en la capa de aplicación.
 - Filtrar por `TagType` mediante una etiqueta concreta o ausencia de asociación.
 - Combinar el texto de búsqueda y todas las condiciones de filtros mediante AND.
-- Recuperar el detalle de un elemento con todos los tipos y la etiqueta seleccionada o ausencia.
+- Recuperar el detalle de un elemento con todos los grupos y la etiqueta seleccionada o ausencia.
 - Importar/exportar el grafo completo de datos.
 
 ## 9. Migraciones
@@ -987,7 +987,7 @@ Responsabilidades sugeridas:
 - Validar los nombres y normalizarlos temporalmente mediante una función común, sin persistir la representación normalizada.
 - Verificar la unicidad según el ámbito de cada entidad, comparando en memoria los nombres normalizados.
 - Asegurar que la comprobación de unicidad y la correspondiente escritura se ejecuten dentro de la misma transacción.
-- Mantener la regla de máximo una etiqueta por tipo y elemento.
+- Mantener la regla de máximo una etiqueta por grupo y elemento.
 - Inicializar y actualizar prioridades de ordenación.
 - Centralizar el cálculo de la ordenación lexicográfica y el mantenimiento transaccional de `Item.position` cuando cambien los datos que determinan el orden.
 - Construir condiciones de filtro AND.
@@ -1000,7 +1000,7 @@ Estas responsabilidades pueden estar dentro de métodos de repositorio o en serv
 Repositorios recomendados por responsabilidad (la agrupación final puede ser más compacta):
 
 - `CollectionRepository`: CRUD y listado de colecciones.
-- `TagTypeRepository`: CRUD y orden de tipos.
+- `TagTypeRepository`: CRUD y orden de grupos.
 - `TagRepository`: CRUD y orden de etiquetas.
 - `ItemRepository`: creación, eliminación, detalle, búsqueda, filtrado y asignaciones.
 - `BackupRepository` o `DataTransferService`: importación/exportación completa.
@@ -1054,33 +1054,33 @@ La preferencia claro/oscuro es configuración de aplicación, no una entidad de 
 4. Si la validación es satisfactoria, se actualiza únicamente el nombre de la colección.
 5. Si la validación o la actualización falla, la operación no debe dejar cambios parciales.
 
-### Crear tipo de etiqueta con sus etiquetas iniciales
+### Crear grupo de etiquetas con sus etiquetas iniciales
 
-1. Recibir el nombre del tipo y una lista de una o más etiquetas, cada una con nombre y color.
+1. Recibir el nombre del grupo y una lista de una o más etiquetas, cada una con nombre y color.
 2. Iniciar una única transacción para las comprobaciones y la escritura.
-3. Validar que el nombre del tipo sea válido y único dentro de la colección, comparándolo tras normalización temporal con los nombres de los tipos existentes en esa colección.
+3. Validar que el nombre del grupo sea válido y único dentro de la colección, comparándolo tras normalización temporal con los nombres de los grupos existentes en esa colección.
 4. Validar que la lista contiene al menos una etiqueta.
-5. Validar los nombres de todas las etiquetas y su unicidad en toda la colección, no solo dentro del tipo. La comprobación debe comparar los nombres normalizados de las etiquetas nuevas entre sí y con los nombres de todas las etiquetas existentes en la colección.
+5. Validar los nombres de todas las etiquetas y su unicidad en toda la colección, no solo dentro del grupo. La comprobación debe comparar los nombres normalizados de las etiquetas nuevas entre sí y con los nombres de todas las etiquetas existentes en la colección.
 6. Validar que cada color pertenece a la paleta permitida.
-7. Insertar el tipo y todas sus etiquetas iniciales en la misma transacción.
-8. Calcular la prioridad del tipo como último tipo existente, inmediatamente antes de la fecha de creación fija.
+7. Insertar el grupo y todas sus etiquetas iniciales en la misma transacción.
+8. Calcular la prioridad del grupo como último grupo existente, inmediatamente antes de la fecha de creación fija.
 9. Asignar a las etiquetas su `priorityOrder` siguiendo exactamente el orden en que se añadieron al formulario.
 10. Si cualquier validación o inserción falla, revertir la operación completa.
 
-### Editar tipo y sus etiquetas
+### Editar grupo y sus etiquetas
 
-1. Recibir el tipo existente y el conjunto final de cambios: nombre del tipo, etiquetas nuevas, etiquetas modificadas y etiquetas que se eliminarán.
+1. Recibir el grupo existente y el conjunto final de cambios: nombre del grupo, etiquetas nuevas, etiquetas modificadas y etiquetas que se eliminarán.
 2. Iniciar una única transacción para las comprobaciones y la escritura.
-3. Validar el nombre del tipo y su unicidad dentro de la colección mediante normalización temporal, excluyendo el propio tipo de la comparación.
+3. Validar el nombre del grupo y su unicidad dentro de la colección mediante normalización temporal, excluyendo el propio grupo de la comparación.
 4. Validar que el conjunto final de etiquetas contiene al menos una etiqueta.
 5. Validar los nombres y colores de las etiquetas resultantes, aplicando la unicidad de nombre en toda la colección. La comprobación debe considerar el conjunto final de etiquetas, comparando los nombres normalizados entre sí y con las etiquetas del resto de la colección; cada etiqueta existente que se esté modificando no debe compararse consigo misma.
-6. Actualizar el nombre del tipo si corresponde.
+6. Actualizar el nombre del grupo si corresponde.
 7. Insertar las etiquetas nuevas al final del orden existente; las etiquetas modificadas conservan sus IDs y asociaciones.
-8. Eliminar las etiquetas retiradas y sus asociaciones con elementos, siempre que quede al menos una etiqueta en el tipo.
+8. Eliminar las etiquetas retiradas y sus asociaciones con elementos, siempre que quede al menos una etiqueta en el grupo.
 9. Si se han eliminado etiquetas y ello puede afectar al orden, recalcular y actualizar `Item.position` de la colección.
 10. Persistir todas las modificaciones en la misma transacción; si falla una validación o escritura, revertir la operación completa.
 
-No existe un flujo independiente de UI para crear, editar o eliminar etiquetas: esas operaciones se realizan desde la pantalla de creación/edición del tipo. La reordenación de las etiquetas se realiza por separado desde la configuración de ordenación de la colección.
+No existe un flujo independiente de UI para crear, editar o eliminar etiquetas: esas operaciones se realizan desde la pantalla de creación/edición del grupo. La reordenación de las etiquetas se realiza por separado desde la configuración de ordenación de la colección.
 
 ### Crear elemento
 
@@ -1094,10 +1094,10 @@ No existe un flujo independiente de UI para crear, editar o eliminar etiquetas: 
 
 ### Asignar etiqueta a elemento
 
-1. Iniciar una transacción y obtener el tipo real de la etiqueta mediante `Tag.tagTypeId`.
+1. Iniciar una transacción y obtener el grupo real de la etiqueta mediante `Tag.tagTypeId`.
 2. Comprobar en la capa de aplicación que el elemento y la etiqueta pertenecen a la misma colección (`Item.collectionId == TagType.collectionId`).
 3. Insertar o sustituir la asociación identificada por (`itemId`, `tagTypeId`), utilizando el `tagId` seleccionado.
-4. La clave primaria compuesta de `ItemTag` garantiza que no existan dos asociaciones para el mismo elemento y tipo; la clave foránea compuesta garantiza que `tagId` pertenece al `tagTypeId` indicado.
+4. La clave primaria compuesta de `ItemTag` garantiza que no existan dos asociaciones para el mismo elemento y grupo; la clave foránea compuesta garantiza que `tagId` pertenece al `tagTypeId` indicado.
 5. Recalcular el orden de la colección y actualizar las posiciones necesarias dentro de la misma transacción. La retirada de una asociación también requiere este mantenimiento.
 6. Si la comprobación o la escritura falla, revertir la transacción.
 
@@ -1106,7 +1106,7 @@ No existe un flujo independiente de UI para crear, editar o eliminar etiquetas: 
 1. Obtener texto de búsqueda y selecciones activas del panel.
 2. Recuperar los elementos candidatos de la colección mediante el repositorio/DAO con `ORDER BY position ASC` y, en la capa de aplicación, normalizar temporalmente tanto el texto de búsqueda como los nombres de los elementos para realizar la coincidencia parcial.
 3. Convertir `Todas` en ausencia de condición, `Sin etiqueta` en ausencia de asociación y una etiqueta concreta en igualdad por ID.
-4. Combinar el resultado de la búsqueda por nombre y las condiciones de todos los tipos mediante AND.
+4. Combinar el resultado de la búsqueda por nombre y las condiciones de todos los grupos mediante AND.
 5. Conservar el orden relativo por `position` de los elementos resultantes, sin recalcular la ordenación lexicográfica durante la lectura.
 
 La comparación normalizada de nombres se realizará en Kotlin, en la capa de aplicación, y no mediante una consulta SQL que intente reproducir estas reglas. El resto de filtros puede ejecutarse con SQL, en memoria o de forma híbrida, manteniendo el orden por `position` recuperado de la base de datos.
@@ -1117,10 +1117,10 @@ Aunque el uso esperado es de un único usuario y una sola instalación, operacio
 
 - Crear colección + configuración inicial.
 - Crear elemento + asociaciones iniciales.
-- Crear un tipo + una o más etiquetas iniciales.
-- Editar un tipo + añadir, modificar o eliminar sus etiquetas, manteniendo al menos una.
+- Crear un grupo + una o más etiquetas iniciales.
+- Editar un grupo + añadir, modificar o eliminar sus etiquetas, manteniendo al menos una.
 - Modificar las asociaciones de un elemento.
-- Eliminar colección/tipo/etiqueta/elemento y sus dependencias.
+- Eliminar colección/grupo/etiqueta/elemento y sus dependencias.
 - Importar la colección completa.
 - Guardar cambios de prioridad y actualizar las posiciones de los elementos de la colección.
 
@@ -1131,7 +1131,7 @@ Una operación que falle no debe dejar un estado parcialmente actualizado.
 ## 6. Pruebas recomendadas
 
 - Unitarias de la función común de normalización, incluidos acentos, mayúsculas/minúsculas, distinción entre `n` y `ñ` y conservación de espacios internos.
-- Pruebas de repositorio para la unicidad de colecciones, tipos, etiquetas y elementos según sus respectivos ámbitos.
+- Pruebas de repositorio para la unicidad de colecciones, grupos, etiquetas y elementos según sus respectivos ámbitos.
 - Pruebas de creación y edición que comprueben duplicidades entre registros existentes y entre varios nombres incluidos en una misma operación.
 - Unitarias de algoritmo de búsqueda parcial normalizada.
 - Unitarias de algoritmo de ordenación, incluidos elementos sin etiqueta.
@@ -1230,7 +1230,7 @@ Flujo:
 - Una exportación correcta debe incluir toda la información necesaria para una importación correcta según la versión del formato.
 - En la versión 1 todos los campos son obligatorios; no hay campos opcionales ni se admite `null`.
 - Se rechazará el archivo si contiene campos desconocidos o referencias inválidas. Se informará del error y no se modificarán los datos existentes.
-- Los arrays vacíos serán válidos cuando representen un estado permitido por las reglas de negocio. Por ejemplo, una colección puede no tener elementos. Un tipo de etiqueta existente debe conservar al menos una etiqueta.
+- Los arrays vacíos serán válidos cuando representen un estado permitido por las reglas de negocio. Por ejemplo, una colección puede no tener elementos. Un grupo de etiquetas existente debe conservar al menos una etiqueta.
 - Se rechazarán valores `null` y claves duplicadas en cualquier objeto.
 
 - La importación no fusiona datos automáticamente.
@@ -1248,13 +1248,13 @@ Flujo:
 El archivo debe permitir reconstruir toda la información funcional:
 
 - Colecciones y sus IDs/nombres.
-- Tipos de etiquetas y sus IDs/nombres/prioridades.
-- Etiquetas y sus IDs, nombres, identificadores de color y prioridades dentro del tipo.
+- Grupos de etiquetas y sus IDs/nombres/prioridades.
+- Etiquetas y sus IDs, nombres, identificadores de color y prioridades dentro del grupo.
 - Elementos y sus IDs/nombres.
 - Asociaciones entre elementos y etiquetas, representadas mediante referencias a los IDs de las etiquetas asignadas. `ItemTag` no incluye un ID propio en el formato actual.
-- La prioridad de ordenación de tipos y etiquetas.
+- La prioridad de ordenación de grupos y etiquetas.
 
-Los IDs de origen de `Collection`, `TagType`, `Tag` e `Item` se exportan como referencias y para conservar su orden. Al importar se generan IDs nuevos en orden ascendente de los IDs de origen dentro de cada entidad. La importación mantiene una equivalencia temporal por entidad entre el ID de origen y el generado, y reconstruye cada asociación `ItemTag` con los nuevos IDs del elemento, tipo y etiqueta; `ItemTag` no tiene identificador propio. La validación de que elemento y etiqueta pertenecen a la misma colección se realiza antes de confirmar la importación.
+Los IDs de origen de `Collection`, `TagType`, `Tag` e `Item` se exportan como referencias y para conservar su orden. Al importar se generan IDs nuevos en orden ascendente de los IDs de origen dentro de cada entidad. La importación mantiene una equivalencia temporal por entidad entre el ID de origen y el generado, y reconstruye cada asociación `ItemTag` con los nuevos IDs del elemento, grupo y etiqueta; `ItemTag` no tiene identificador propio. La validación de que elemento y etiqueta pertenecen a la misma colección se realiza antes de confirmar la importación.
 
 El criterio funcional «Fecha de creación» no requiere un campo temporal en el JSON: se reconstruye mediante el orden ascendente de los IDs de los elementos (`Item.id ASC`).
 
@@ -1314,15 +1314,15 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 - `schemaVersion`: versión entera del esquema; cambios incompatibles requieren migración/versionado.
 - `exportedAt`: instante en que se generó el archivo.
 - `collections`: colección completa de colecciones.
-- `tagTypes`: colección de tipos de la colección. El orden físico del array no determina la prioridad.
-- `priorityOrder` de `tagTypes`: posición entre tipos; la fecha de creación no aparece como tipo y se añade al final automáticamente.
-- `tags`: array no vacío de etiquetas de un tipo; todo tipo incluido en el archivo debe contener al menos una etiqueta.
+- `tagTypes`: colección de grupos de la colección. El orden físico del array no determina la prioridad.
+- `priorityOrder` de `tagTypes`: posición entre grupos; la fecha de creación no aparece como grupo y se añade al final automáticamente.
+- `tags`: array no vacío de etiquetas de un grupo; todo grupo incluido en el archivo debe contener al menos una etiqueta.
 - `color`: identificador de texto obligatorio de un color de la paleta admitida; por ejemplo, `GREEN`. No contiene un valor hexadecimal ni la definición visual del color.
-- `priorityOrder` de `tags`: posición de la etiqueta dentro de su tipo. El orden físico del array `tags` no determina la prioridad; para tipos y etiquetas, `priorityOrder` determina el orden relativo.
+- `priorityOrder` de `tags`: posición de la etiqueta dentro de su grupo. El orden físico del array `tags` no determina la prioridad; para grupos y etiquetas, `priorityOrder` determina el orden relativo.
 - `items`: elementos de la colección.
 - Los campos `id` de `collections`, `tagTypes`, `tags` e `items` contienen los IDs `Long` originales como números enteros JSON.
-- `tagIds`: IDs numéricos de las etiquetas asignadas al elemento; se omiten tipos sin selección. Cada referencia se resuelve dentro de la misma colección.
-- No existe un ID independiente para una asociación `ItemTag`; las referencias del archivo se traducen mediante las equivalencias de IDs del elemento, su tipo y sus etiquetas. Los IDs nuevos de elemento y tipo forman la clave primaria compuesta de la asociación.
+- `tagIds`: IDs numéricos de las etiquetas asignadas al elemento; se omiten grupos sin selección. Cada referencia se resuelve dentro de la misma colección.
+- No existe un ID independiente para una asociación `ItemTag`; las referencias del archivo se traducen mediante las equivalencias de IDs del elemento, su grupo y sus etiquetas. Los IDs nuevos de elemento y grupo forman la clave primaria compuesta de la asociación.
 - No se exporta una fecha de creación del elemento. El orden de antigüedad se reconstruye mediante `items.id` ascendente.
 
 ### Validaciones
@@ -1331,10 +1331,10 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 - La versión debe estar soportada por la aplicación.
 - Los IDs de `Collection`, `TagType`, `Tag` e `Item` deben ser únicos para cada entidad en todo el archivo. Las referencias deben existir y respetar las relaciones y ámbitos del modelo.
 - Las asociaciones `ItemTag` se reconstruirán con la clave compuesta (`itemId`, `tagTypeId`), que no puede repetirse.
-- Cada etiqueta debe pertenecer a un tipo de la misma colección.
-- Cada tipo de etiqueta debe contener al menos una etiqueta; se rechaza un tipo cuyo array `tags` esté vacío o ausente.
+- Cada etiqueta debe pertenecer a un grupo de la misma colección.
+- Cada grupo de etiquetas debe contener al menos una etiqueta; se rechaza un grupo cuyo array `tags` esté vacío o ausente.
 - Cada elemento y sus etiquetas asociadas deben pertenecer a la misma colección.
-- Un elemento no puede tener dos etiquetas del mismo tipo.
+- Un elemento no puede tener dos etiquetas del mismo grupo.
 - La capa de aplicación debe comprobar la unicidad de todos los nombres del archivo, aplicando las reglas de normalización y el ámbito de unicidad correspondiente a cada entidad.
 - `color` debe contener un identificador de la paleta admitida.
 - Los valores de prioridad deben ser enteros positivos y únicos dentro de su ámbito; se admiten huecos en el archivo, que se compactarán durante la importación conservando el orden relativo.
@@ -1344,11 +1344,11 @@ La preferencia visual (tema oscuro/claro) no se exporta ni forma parte de los da
 
 Un componente dedicado leerá y validará el JSON y transformará su contenido para preparar la reconstrucción. La capa de datos ejecutará las inserciones y la sustitución en una transacción.
 
-Para cada colección, se calcula el nuevo orden de los tipos según `priorityOrder`. Para cada tipo, se calcula también el nuevo orden de sus etiquetas según `priorityOrder`. Estos cálculos son independientes del orden de inserción por ID de origen.
+Para cada colección, se calcula el nuevo orden de los grupos según `priorityOrder`. Para cada grupo, se calcula también el nuevo orden de sus etiquetas según `priorityOrder`. Estos cálculos son independientes del orden de inserción por ID de origen.
 
 La importación conservará el orden relativo de prioridad, pero reconstruirá prioridades consecutivas desde uno dentro de cada ámbito. Por ejemplo, las prioridades exportadas 1 y 3 se importarán como 1 y 2. El orden físico de los arrays no influirá en el resultado.
 
-Las colecciones, tipos, etiquetas y elementos se insertarán respetando el orden ascendente de sus IDs de origen dentro de cada entidad, y las claves de destino serán generadas por la base de datos. Si esta tenía datos anteriormente, los IDs generados pueden no empezar por uno ni ser consecutivos; lo obligatorio es conservar su orden relativo, sin reiniciar `sqlite_sequence`. Primero se insertarán los padres necesarios; las equivalencias de IDs de origen a IDs nuevos permitirán reconstruir las referencias y las asociaciones una vez disponibles las entidades correspondientes. `Item.position` se recalculará conforme a las reglas ya establecidas. Si la validación o la escritura falla, se conservará íntegro el estado anterior.
+Las colecciones, grupos, etiquetas y elementos se insertarán respetando el orden ascendente de sus IDs de origen dentro de cada entidad, y las claves de destino serán generadas por la base de datos. Si esta tenía datos anteriormente, los IDs generados pueden no empezar por uno ni ser consecutivos; lo obligatorio es conservar su orden relativo, sin reiniciar `sqlite_sequence`. Primero se insertarán los padres necesarios; las equivalencias de IDs de origen a IDs nuevos permitirán reconstruir las referencias y las asociaciones una vez disponibles las entidades correspondientes. `Item.position` se recalculará conforme a las reglas ya establecidas. Si la validación o la escritura falla, se conservará íntegro el estado anterior.
 
 ## 6. Compatibilidad futura
 
@@ -1386,7 +1386,7 @@ Los siguientes escenarios convierten los requisitos funcionales en comportamient
 
 ### AC-NAM-01 — Longitud máxima
 
-Los nombres de colecciones, tipos de etiquetas, etiquetas y elementos de hasta 50 caracteres se aceptan si cumplen el resto de validaciones. Los nombres que superen 50 caracteres se rechazan. La comprobación se realiza después de eliminar los espacios iniciales y finales; los espacios internos cuentan como caracteres.
+Los nombres de colecciones, grupos de etiquetas, etiquetas y elementos de hasta 50 caracteres se aceptan si cumplen el resto de validaciones. Los nombres que superen 50 caracteres se rechazan. La comprobación se realiza después de eliminar los espacios iniciales y finales; los espacios internos cuentan como caracteres.
 
 ### AC-NAM-02 — Nombres obligatorios
 
@@ -1414,7 +1414,7 @@ Los espacios internos consecutivos se conservan y no se colapsan. `Toy Story`, `
 
 **Dada** una colección existente,  
 **cuando** el usuario cambia su nombre por uno válido y único,  
-**entonces** el nombre se actualiza sin modificar sus elementos, tipos, etiquetas ni configuración.
+**entonces** el nombre se actualiza sin modificar sus elementos, grupos, etiquetas ni configuración.
 
 ### AC-COL-04 — Eliminar colección
 
@@ -1428,15 +1428,15 @@ Los espacios internos consecutivos se conservan y no se colapsan. `Toy Story`, `
 **cuando** se muestra la lista inicial de colecciones,  
 **entonces** aparecen ordenadas desde la más antigua hasta la más reciente. Cambiar el nombre de una colección no altera su posición en la lista.
 
-## 2. Tipos y etiquetas
+## 2. Grupos y etiquetas
 
-### AC-TAG-01 — Unicidad de tipo
+### AC-TAG-01 — Unicidad de grupo
 
-Un tipo de etiqueta no puede compartir nombre normalizado con otro tipo de la misma colección, aunque sí puede existir el mismo nombre en otra colección.
+Un grupo de etiquetas no puede compartir nombre normalizado con otro grupo de la misma colección, aunque sí puede existir el mismo nombre en otra colección.
 
 ### AC-TAG-02 — Unicidad de etiqueta a nivel de colección
 
-Una etiqueta llamada `Vista` en un tipo impide crear otra etiqueta llamada `vista` o `VÍSTA` en otro tipo de la misma colección, pero no impide crear una etiqueta equivalente en otra colección.
+Una etiqueta llamada `Vista` en un grupo impide crear otra etiqueta llamada `vista` o `VÍSTA` en otro grupo de la misma colección, pero no impide crear una etiqueta equivalente en otra colección.
 
 ### AC-TAG-03 — Cambiar nombre/color
 
@@ -1444,35 +1444,35 @@ Al cambiar nombre o color de una etiqueta ya asignada, los elementos siguen apun
 
 ### AC-TAG-04 — Eliminar etiqueta
 
-Al retirar una etiqueta en el formulario no aparece confirmación individual ni se alteran los datos persistidos. Al guardar, si el tipo conserva al menos una etiqueta, la etiqueta retirada y sus asociaciones desaparecen; al cancelar, permanecen intactas. No se puede guardar un tipo sin etiquetas.
+Al retirar una etiqueta en el formulario no aparece confirmación individual ni se alteran los datos persistidos. Al guardar, si el grupo conserva al menos una etiqueta, la etiqueta retirada y sus asociaciones desaparecen; al cancelar, permanecen intactas. No se puede guardar un grupo sin etiquetas.
 
-### AC-TAG-05 — Eliminar tipo
+### AC-TAG-05 — Eliminar grupo
 
-Al eliminar un tipo aparece confirmación. Si se confirma, desaparecen el tipo, todas sus etiquetas y todas las asociaciones correspondientes; los demás tipos mantienen su orden relativo.
+Al eliminar un grupo aparece confirmación. Si se confirma, desaparecen el grupo, todas sus etiquetas y todas las asociaciones correspondientes; los demás grupos mantienen su orden relativo.
 
 ### AC-TAG-06 — Color limitado
 
 El selector de color solo ofrece entradas de la paleta predefinida; no acepta un valor libre. Los colores deben ser legibles en ambos temas visuales.
 
-### AC-TYP-01 — Crear tipo con una o más etiquetas
+### AC-TYP-01 — Crear grupo con una o más etiquetas
 
-Al crear un tipo, el usuario debe proporcionar su nombre y al menos una etiqueta con nombre y color válido. El tipo y sus etiquetas se crean conjuntamente. Si no se añade ninguna etiqueta, la operación se rechaza y no se crea el tipo.
+Al crear un grupo, el usuario debe proporcionar su nombre y al menos una etiqueta con nombre y color válido. El grupo y sus etiquetas se crean conjuntamente. Si no se añade ninguna etiqueta, la operación se rechaza y no se crea el grupo.
 
-### AC-TYP-02 — Editar tipo y gestionar sus etiquetas
+### AC-TYP-02 — Editar grupo y gestionar sus etiquetas
 
-Desde la pantalla de edición de un tipo, el usuario puede modificar el nombre del tipo, añadir etiquetas, modificar el nombre y/o color de etiquetas existentes y eliminar etiquetas. Las etiquetas modificadas conservan sus IDs y asociaciones con elementos.
+Desde la pantalla de edición de un grupo, el usuario puede modificar el nombre del grupo, añadir etiquetas, modificar el nombre y/o color de etiquetas existentes y eliminar etiquetas. Las etiquetas modificadas conservan sus IDs y asociaciones con elementos.
 
-### AC-TYP-03 — El tipo conserva al menos una etiqueta
+### AC-TYP-03 — El grupo conserva al menos una etiqueta
 
-No se puede completar la edición de un tipo si el conjunto final de etiquetas está vacío. La eliminación del tipo completo sí puede eliminar todas sus etiquetas.
+No se puede completar la edición de un grupo si el conjunto final de etiquetas está vacío. La eliminación del grupo completo sí puede eliminar todas sus etiquetas.
 
 ### AC-TYP-04 — Orden inicial de etiquetas
 
-Al crear un tipo con varias etiquetas, el orden inicial de estas coincide con el orden en que se añadieron al formulario. Posteriormente, el usuario puede modificarlo mediante arrastrar y soltar desde la configuración de ordenación.
+Al crear un grupo con varias etiquetas, el orden inicial de estas coincide con el orden en que se añadieron al formulario. Posteriormente, el usuario puede modificarlo mediante arrastrar y soltar desde la configuración de ordenación.
 
 ### AC-TYP-05 — Gestión integrada de etiquetas
 
-La creación, consulta, edición y eliminación de etiquetas se realiza desde la pantalla de creación/edición del tipo. No existe una pantalla independiente para la gestión CRUD de etiquetas. La reordenación sigue estando en la configuración de ordenación.
+La creación, consulta, edición y eliminación de etiquetas se realiza desde la pantalla de creación/edición del grupo. No existe una pantalla independiente para la gestión CRUD de etiquetas. La reordenación sigue estando en la configuración de ordenación.
 
 ## 3. Elementos y asignaciones
 
@@ -1482,7 +1482,7 @@ El usuario puede crear un elemento con un nombre válido sin seleccionar ninguna
 
 ### AC-ITEM-02 — Crear elemento con etiquetas
 
-Durante la creación, el usuario puede seleccionar una etiqueta o ninguna para cada tipo; no puede seleccionar dos etiquetas del mismo tipo.
+Durante la creación, el usuario puede seleccionar una etiqueta o ninguna para cada grupo; no puede seleccionar dos etiquetas del mismo grupo.
 
 ### AC-ITEM-03 — Nombre único por colección
 
@@ -1494,19 +1494,19 @@ En el detalle de un elemento, el nombre se muestra como título no editable. No 
 
 ### AC-ITEM-05 — Editar asociación
 
-En detalle, cada tipo muestra la etiqueta asignada o «No seleccionada». Al abrir su selector se puede elegir otra etiqueta del mismo tipo o «No seleccionada».
+En detalle, cada grupo muestra la etiqueta asignada o «No seleccionada». Al abrir su selector se puede elegir otra etiqueta del mismo grupo o «No seleccionada».
 
 ### AC-ITEM-06 — Eliminar elemento
 
 La eliminación requiere confirmación. Si se confirma, el elemento y sus asociaciones desaparecen definitivamente. Si se cancela, no cambia nada.
 
-### AC-ITEM-07 — Integridad de tipo/colección
+### AC-ITEM-07 — Integridad de grupo/colección
 
-La capa de aplicación rechaza, dentro de la transacción correspondiente, cualquier asignación que conecte un elemento con una etiqueta de una colección distinta. La base de datos impide que un elemento tenga más de una etiqueta del mismo tipo mediante la clave primaria compuesta (`itemId`, `tagTypeId`) de `ItemTag`, y garantiza que `tagId` pertenece al `tagTypeId` indicado mediante la clave foránea compuesta hacia `Tag`.
+La capa de aplicación rechaza, dentro de la transacción correspondiente, cualquier asignación que conecte un elemento con una etiqueta de una colección distinta. La base de datos impide que un elemento tenga más de una etiqueta del mismo grupo mediante la clave primaria compuesta (`itemId`, `tagTypeId`) de `ItemTag`, y garantiza que `tagId` pertenece al `tagTypeId` indicado mediante la clave foránea compuesta hacia `Tag`.
 
 ### AC-ITEM-08 — Guardado inmediato de asociación
 
-Al cambiar la etiqueta de un tipo en el detalle del elemento, o seleccionar «No seleccionada», la modificación queda persistida inmediatamente sin pulsar un botón adicional de guardado. Al salir y volver a abrir el detalle, se muestra la nueva asignación.
+Al cambiar la etiqueta de un grupo en el detalle del elemento, o seleccionar «No seleccionada», la modificación queda persistida inmediatamente sin pulsar un botón adicional de guardado. Al salir y volver a abrir el detalle, se muestra la nueva asignación.
 
 ## 4. Búsqueda y filtros
 
@@ -1520,11 +1520,11 @@ Buscar `cancion` encuentra un elemento llamado `Canción`. Buscar `TOY` encuentr
 
 ### AC-FIL-03 — «Todas»
 
-Un tipo con filtro «Todas» no restringe el resultado por ese tipo; incluye elementos con etiqueta y sin etiqueta.
+Un grupo con filtro «Todas» no restringe el resultado por ese grupo; incluye elementos con etiqueta y sin etiqueta.
 
 ### AC-FIL-04 — «Sin etiqueta»
 
-Un tipo con filtro «Sin etiqueta» solo incluye elementos que no tengan asociación para ese tipo.
+Un grupo con filtro «Sin etiqueta» solo incluye elementos que no tengan asociación para ese grupo.
 
 ### AC-FIL-05 — AND entre condiciones
 
@@ -1534,9 +1534,9 @@ Si se selecciona Visualización = Vista y Valoración = 5 estrellas, solo aparec
 
 Si además se busca `Toy`, el resultado debe cumplir simultáneamente la coincidencia del nombre y todos los filtros activos.
 
-### AC-FIL-07 — Una selección por tipo
+### AC-FIL-07 — Una selección por grupo
 
-El panel no permite seleccionar simultáneamente dos etiquetas diferentes del mismo tipo.
+El panel no permite seleccionar simultáneamente dos etiquetas diferentes del mismo grupo.
 
 Al abrir el panel se muestran los filtros activos. Si no existen filtros activos, cada selector muestra «Todas». Cancelar conserva los filtros ya aplicados.
 
@@ -1560,23 +1560,23 @@ Dado un listado con algún criterio de búsqueda o filtrado activo, cuando el us
 
 ### AC-SORT-01 — Orden inicial
 
-En una colección recién creada sin tipos, los elementos se muestran del más antiguo al más reciente.
+En una colección recién creada sin grupos, los elementos se muestran del más antiguo al más reciente.
 
-### AC-SORT-02 — Nuevo tipo
+### AC-SORT-02 — Nuevo grupo
 
-Si el orden es Tipo A → Tipo B → fecha y se crea Tipo C, el nuevo orden queda Tipo A → Tipo B → Tipo C → fecha.
+Si el orden es Grupo A → Grupo B → fecha y se crea Grupo C, el nuevo orden queda Grupo A → Grupo B → Grupo C → fecha.
 
 ### AC-SORT-03 — Nuevo tag
 
-Una etiqueta nueva se añade al final del orden de etiquetas de su tipo.
+Una etiqueta nueva se añade al final del orden de etiquetas de su grupo.
 
 ### AC-SORT-04 — Orden lexicográfico
 
-Los elementos se comparan primero por el primer tipo, después por el segundo, etc.; el criterio funcional «Fecha de creación» es el último. Su implementación técnica es `Item.id ASC`.
+Los elementos se comparan primero por el primer grupo, después por el segundo, etc.; el criterio funcional «Fecha de creación» es el último. Su implementación técnica es `Item.id ASC`.
 
 ### AC-SORT-05 — Sin etiqueta al final
 
-Para un tipo concreto, los elementos con una etiqueta asignada aparecen antes que los elementos sin etiqueta en ese tipo. Si dos elementos empatan en el criterio actual, se continúa con el siguiente criterio.
+Para un grupo concreto, los elementos con una etiqueta asignada aparecen antes que los elementos sin etiqueta en ese grupo. Si dos elementos empatan en el criterio actual, se continúa con el siguiente criterio.
 
 ### AC-SORT-06 — Orden con filtros
 
@@ -1584,11 +1584,11 @@ Aplicar filtros no elimina ni modifica la configuración de ordenación; el subc
 
 ### AC-SORT-07 — Persistencia
 
-Tras modificar el orden y cerrar/reabrir la aplicación, la prioridad de tipos y etiquetas se conserva.
+Tras modificar el orden y cerrar/reabrir la aplicación, la prioridad de grupos y etiquetas se conserva.
 
 ### AC-SORT-08 — Reordenación mediante arrastrar y soltar
 
-El usuario puede cambiar mediante arrastrar y soltar el orden de prioridad de los tipos y, dentro de cada tipo, el orden de sus etiquetas. Al guardar y volver a abrir la configuración, se conserva el nuevo orden. El orden de inserción permanece como último criterio implícito y no se muestra en la interfaz.
+El usuario puede cambiar mediante arrastrar y soltar el orden de prioridad de los grupos y, dentro de cada grupo, el orden de sus etiquetas. Al guardar y volver a abrir la configuración, se conserva el nuevo orden. El orden de inserción permanece como último criterio implícito y no se muestra en la interfaz.
 
 ### AC-SORT-09 — Antigüedad mediante ID
 
@@ -1600,7 +1600,7 @@ Los elementos se recuperan de Room mediante `ORDER BY position ASC`. Su orden co
 
 ### AC-SORT-11 — Mantenimiento de posiciones y prioridades
 
-Al crear un elemento, cambiar o retirar una asignación, eliminar una etiqueta o tipo, o modificar las prioridades, el orden materializado refleja el estado final de la operación. Las modificaciones necesarias se confirman en la misma transacción. No se reservan huecos deliberadamente en posiciones ni prioridades; las eliminaciones pueden dejar huecos válidos sin alterar el orden relativo restante.
+Al crear un elemento, cambiar o retirar una asignación, eliminar una etiqueta o grupo, o modificar las prioridades, el orden materializado refleja el estado final de la operación. Las modificaciones necesarias se confirman en la misma transacción. No se reservan huecos deliberadamente en posiciones ni prioridades; las eliminaciones pueden dejar huecos válidos sin alterar el orden relativo restante.
 
 ### AC-SORT-12 — Reconstrucción durante la importación
 
@@ -1638,7 +1638,7 @@ La interfaz se adapta a los diferentes tamaños de pantalla de móviles Android.
 
 ### AC-IO-01 — Exportación completa
 
-La exportación contiene colecciones, tipos, etiquetas, colores, prioridades, IDs originales, nombres de elementos y asociaciones suficientes para reconstruir el estado de clasificación. No contiene fechas de creación individuales.
+La exportación contiene colecciones, grupos, etiquetas, colores, prioridades, IDs originales, nombres de elementos y asociaciones suficientes para reconstruir el estado de clasificación. No contiene fechas de creación individuales.
 
 ### AC-IO-08 — Reconstrucción de identificadores y relaciones
 
@@ -1668,9 +1668,9 @@ Si se produce un error durante la eliminación o la escritura, la transacción c
 
 La app utiliza el selector de documentos Android; no presupone que los archivos estén en Descargas y no solicita acceso general al almacenamiento para esta operación.
 
-### AC-IO-09 — Importación rechaza tipos sin etiquetas
+### AC-IO-09 — Importación rechaza grupos sin etiquetas
 
-Un archivo que contenga un tipo de etiqueta cuyo array de etiquetas esté vacío o ausente se rechaza íntegramente. La base de datos actual permanece sin cambios.
+Un archivo que contenga un grupo de etiquetas cuyo array de etiquetas esté vacío o ausente se rechaza íntegramente. La base de datos actual permanece sin cambios.
 
 ## 8. Operación offline
 

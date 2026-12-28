@@ -115,7 +115,7 @@ private fun FilterPanel(state: TagTypesState, viewModel: TagTypesViewModel, isDa
         title = { Text("Filtros") },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (state.rows.isEmpty()) Text("Esta colección no tiene tipos de etiquetas.")
+                if (state.rows.isEmpty()) Text("Esta colección no tiene grupos de etiquetas.")
                 state.rows.forEach { row ->
                     var expanded by remember(row.type.id) { mutableStateOf(false) }
                     val filter = state.filterDraft[row.type.id]
@@ -225,9 +225,9 @@ private fun TagTypesList(state: TagTypesState, isDark: Boolean, onBack: () -> Un
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BackButton(onClick = onBack, enabled = !state.busy)
-            Text("Tipos de etiquetas", style = MaterialTheme.typography.headlineMedium)
+            Text("Grupo de etiquetas", style = MaterialTheme.typography.headlineMedium)
             if (state.error) Text("No se ha podido completar la operación.", color = MaterialTheme.colorScheme.error)
-            if (state.rows.isEmpty() && !state.loading) Text("Todavía no hay tipos de etiquetas.")
+            if (state.rows.isEmpty() && !state.loading) Text("Todavía no hay grupos de etiquetas.")
             if (state.rows.isNotEmpty()) {
                 val shape = RoundedCornerShape(8.dp)
                 LazyColumn(Modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape)) {
@@ -256,7 +256,7 @@ private fun TagTypesList(state: TagTypesState, isDark: Boolean, onBack: () -> Un
         }
         CreateButton("Crear etiqueta", enabled = !state.busy, onClick = onCreate, modifier = Modifier.align(Alignment.End))
     }
-    if (deleting != 0L) AlertDialog(onDismissRequest = { if (!state.busy) deleting = 0 }, title = { Text("Eliminar tipo") }, text = { Text("Se eliminarán el tipo, sus etiquetas y sus asociaciones. ¿Quieres continuar?") }, confirmButton = { TextButton(enabled = !state.busy, onClick = { onDelete(deleting) { deleting = 0 } }) { Text("Eliminar") } }, dismissButton = { TextButton(enabled = !state.busy, onClick = { deleting = 0 }) { Text("Cancelar") } })
+    if (deleting != 0L) AlertDialog(onDismissRequest = { if (!state.busy) deleting = 0 }, title = { Text("Eliminar grupo") }, text = { Text("Se eliminarán el grupo, sus etiquetas y sus asociaciones. ¿Quieres continuar?") }, confirmButton = { TextButton(enabled = !state.busy, onClick = { onDelete(deleting) { deleting = 0 } }) { Text("Eliminar") } }, dismissButton = { TextButton(enabled = !state.busy, onClick = { deleting = 0 }) { Text("Cancelar") } })
 }
 
 @Composable
@@ -271,9 +271,9 @@ private fun CreateButton(label: String, enabled: Boolean, onClick: () -> Unit, m
 private fun TagTypeEditor(state: TagTypesState, isDark: Boolean, viewModel: TagTypesViewModel, onBack: () -> Unit, onSave: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BackButton(onClick = onBack, enabled = !state.busy)
-        Text(if (state.editing == null) "Crear tipo de etiqueta" else "Editar tipo", style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(value = state.name, onValueChange = viewModel::setName, label = { Text("Nombre del tipo de etiqueta") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        if (state.error) Text("Revisa los nombres y colores. El tipo debe tener al menos una etiqueta y los nombres no pueden estar repetidos.", color = MaterialTheme.colorScheme.error)
+        Text(if (state.editing == null) "Crear grupo de etiquetas" else "Editar grupo de etiquetas", style = MaterialTheme.typography.headlineMedium)
+        OutlinedTextField(value = state.name, onValueChange = viewModel::setName, label = { Text("Nombre del grupo de etiquetas") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        if (state.error) Text("Revisa los nombres y colores. El grupo debe tener al menos una etiqueta y los nombres no pueden estar repetidos.", color = MaterialTheme.colorScheme.error)
         Button(onClick = viewModel::addTag, enabled = !state.busy) { Text("Añadir etiqueta") }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(state.tags) { index, tag ->

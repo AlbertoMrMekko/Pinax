@@ -51,9 +51,9 @@ internal fun SortScreen(state: TagTypesState, viewModel: TagTypesViewModel, isDa
             state = scroll,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            if (state.sortDraft.isEmpty()) item { Text("Todavía no hay tipos de etiquetas para ordenar.") }
+            if (state.sortDraft.isEmpty()) item { Text("Todavía no hay grupos de etiquetas para ordenar.") }
             else {
-                item(key = "types-header") { Text("Prioridad de los tipos", modifier = Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleMedium) }
+                item(key = "types-header") { Text("Prioridad de los grupos", modifier = Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleMedium) }
                 items(state.sortDraft, key = { "type-${it.type.id}" }) { row ->
                     val rowKey = "type-${row.type.id}"
                     ReorderRow(row.type.name, null, isDark, !state.busy, scroll, viewportTop, viewportBottom, edge,

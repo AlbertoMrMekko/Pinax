@@ -203,3 +203,8 @@ Crear el proyecto Android y verificar su compilación y arranque antes de implem
 - Por una nueva solicitud del propietario, los nombres de colecciones pasan a 18 sp y la altura mínima de fila a 64 dp, con menos espacio vertical. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual.
 
 - Por solicitud del propietario, el formulario de creación muestra «Crear tipo de etiqueta» y el campo compartido de creación y edición muestra «Nombre del tipo de etiqueta». Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual.
+
+## Terminología de grupos de etiquetas
+
+- El propietario ha sustituido «tipo de etiqueta» por «grupo de etiquetas» como término del producto. Se actualizaron los textos visibles, incluidos mensajes, edición, eliminación y ordenación, y las referencias conceptuales del documento de diseño. Se conservan los identificadores técnicos existentes, incluido `TagType` y los campos de intercambio; los usos de «tipo» relativos a tipos de datos siguen intactos.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`. Una búsqueda de la terminología anterior en código de producción y contrato solo encuentra referencias a tipos de datos. El APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual; no se ejecutaron pruebas instrumentadas por el riesgo de pérdida de datos documentado anteriormente.
