@@ -12,6 +12,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal data class TypeRow(val type: TagTypeEntity, val tags: List<TagEntity>)
+internal fun assignedTagsByItem(rows: List<TypeRow>, assignments: List<ItemTagEntity>): Map<Long, List<TagEntity>> {
+    val tagsByType = rows.associate { row -> row.type.id to row.tags.associateBy { it.id } }
+    val groupOrder = rows.mapIndexed { index, row -> row.type.id to index }.toMap()
+    return assignments.groupBy { it.itemId }.mapValues { (_, itemAssignments) ->
+        itemAssignments.sortedBy { groupOrder[it.tagTypeId] ?: Int.MAX_VALUE }
+            .mapNotNull { tagsByType[it.tagTypeId]?.get(it.tagId) }
+    }
+}
+
 internal data class TagDraft(val id: Long?, val name: String, val color: String)
 internal enum class ItemError { INVALID_NAME, DUPLICATE_NAME, OPERATION_FAILED }
 internal data class TagTypesState(val collectionId: Long = 0, val rows: List<TypeRow> = emptyList(), val sortDraft: List<TypeRow> = emptyList(), val sortError: Boolean = false, val items: List<ItemEntity> = emptyList(), val assignments: List<ItemTagEntity> = emptyList(), val search: String = "", val filters: Map<Long, TagFilter> = emptyMap(), val filterDraft: Map<Long, TagFilter> = emptyMap(), val filterPanelOpen: Boolean = false, val itemDraftAssignments: Map<Long, Long> = emptyMap(), val editing: Long? = null, val name: String = "", val tags: List<TagDraft> = emptyList(), val loading: Boolean = true, val busy: Boolean = false, val error: Boolean = false, val itemName: String = "", val itemError: ItemError? = null) {

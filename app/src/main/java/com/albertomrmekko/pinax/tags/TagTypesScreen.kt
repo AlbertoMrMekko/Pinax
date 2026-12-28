@@ -71,9 +71,11 @@ internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesVi
     })
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CollectionEntryScreen(title: String, state: TagTypesState, viewModel: TagTypesViewModel, isDark: Boolean, onBack: () -> Unit, onTypes: () -> Unit, onSort: () -> Unit, onCreateItem: () -> Unit, onOpenItem: (Long) -> Unit) {
     val visibleItems = state.visibleItems
+    val itemTags = remember(state.rows, state.assignments) { assignedTagsByItem(state.rows, state.assignments) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             BackButton(onClick = onBack)
@@ -95,7 +97,20 @@ private fun CollectionEntryScreen(title: String, state: TagTypesState, viewModel
                 LazyColumn(Modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape)) {
                     itemsIndexed(visibleItems, key = { _, item -> item.id }) { index, item ->
                         if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                        Text(item.name, modifier = Modifier.fillMaxWidth().clickable { onOpenItem(item.id) }.padding(horizontal = 12.dp, vertical = 12.dp))
+                        Column(Modifier.fillMaxWidth().clickable { onOpenItem(item.id) }.padding(horizontal = 12.dp, vertical = 12.dp)) {
+                            Text(item.name)
+                            val tags = itemTags[item.id].orEmpty()
+                            if (tags.isNotEmpty()) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    tags.forEach { tag ->
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            TagSwatch(tag.color, isDark)
+                                            Text(tag.name)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

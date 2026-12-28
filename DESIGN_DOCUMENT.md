@@ -114,7 +114,7 @@ La gestión CRUD de las etiquetas está integrada en la pantalla de creación y 
 
 ### Gestión de elementos
 
-- **FR-ITEM-01 — Listar elementos:** dentro de una colección se mostrarán sus elementos aplicando la configuración de ordenación de esa colección.
+- **FR-ITEM-01 — Listar elementos:** dentro de una colección se mostrarán sus elementos aplicando la configuración de ordenación de esa colección. Debajo del nombre de cada elemento se mostrarán sus etiquetas asignadas con un círculo de su color, en el orden de prioridad de sus grupos; no se mostrarán los grupos sin etiqueta seleccionada.
 - **FR-ITEM-02 — Crear elemento:** el usuario podrá crear un elemento indicando su nombre y, opcionalmente, una etiqueta por cada grupo existente.
 - **FR-ITEM-03 — Nombre inmutable:** una vez creado, el nombre del elemento será de solo lectura y no podrá editarse desde la aplicación.
 - **FR-ITEM-04 — Consultar elemento:** al pulsar un elemento se abrirá su pantalla de detalle. El nombre aparecerá como título no editable y se mostrarán todos los grupos de etiquetas de la colección con su etiqueta asignada o el texto «No seleccionada».
@@ -473,7 +473,7 @@ La acción para acceder a la configuración de ordenación está ubicada en la p
 ### Contenido
 
 - El nombre de la colección como título.
-- Lista de elementos de la colección, ya ordenada según la configuración de la colección.
+- Lista de elementos de la colección, ya ordenada según la configuración de la colección. Debajo de cada nombre aparecen las etiquetas asignadas con su círculo de color, ordenadas por la prioridad de sus grupos; se omiten los grupos sin selección. Si no caben en una línea, continúan en la siguiente.
 - Campo de búsqueda visible por nombre.
 - Acción para abrir el panel de filtros por etiquetas.
 - Acción para limpiar búsqueda y filtros, visible únicamente cuando exista algún criterio de búsqueda o filtrado activo y situada junto al control de filtros.
