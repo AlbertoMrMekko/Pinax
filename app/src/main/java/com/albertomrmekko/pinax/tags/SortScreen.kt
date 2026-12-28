@@ -13,6 +13,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -38,7 +42,6 @@ internal fun SortScreen(state: TagTypesState, viewModel: TagTypesViewModel, isDa
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BackButton(onClick = onBack, enabled = !state.busy)
         Text("Configurar ordenación", style = MaterialTheme.typography.headlineMedium)
-        Text("Mantén pulsado el símbolo y arrastra para cambiar el orden.")
         if (state.sortError) Text("No se ha podido guardar la ordenación. Inténtalo de nuevo.", color = MaterialTheme.colorScheme.error)
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {
@@ -46,25 +49,32 @@ internal fun SortScreen(state: TagTypesState, viewModel: TagTypesViewModel, isDa
                 viewportBottom = viewportTop + it.size.height
             },
             state = scroll,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             if (state.sortDraft.isEmpty()) item { Text("Todavía no hay tipos de etiquetas para ordenar.") }
             else {
-                item(key = "types-header") { Text("Prioridad de los tipos", style = MaterialTheme.typography.titleMedium) }
+                item(key = "types-header") { Text("Prioridad de los tipos", modifier = Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleMedium) }
                 items(state.sortDraft, key = { "type-${it.type.id}" }) { row ->
                     val rowKey = "type-${row.type.id}"
                     ReorderRow(row.type.name, null, isDark, !state.busy, scroll, viewportTop, viewportBottom, edge,
-                        if (draggedKey == rowKey) Modifier.zIndex(1f) else Modifier.animateItem(),
+                        (if (draggedKey == rowKey) Modifier.zIndex(1f) else Modifier.animateItem()).padding(bottom = 8.dp),
                         onDragState = { active -> draggedKey = if (active) rowKey else null },
                     ) { direction -> viewModel.moveSortType(row.type.id, direction) }
                 }
                 item(key = "tags-header") { Text("Orden de las etiquetas", style = MaterialTheme.typography.titleMedium) }
                 state.sortDraft.forEach { row ->
-                    item(key = "tags-${row.type.id}") { Text(row.type.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.animateItem()) }
+                    item(key = "tags-${row.type.id}") {
+                        val outline = MaterialTheme.colorScheme.outline
+                        Text(row.type.name, style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.animateItem().padding(top = 8.dp).fillMaxWidth()
+                                .groupBorder(outline, top = true, bottom = row.tags.isEmpty()).padding(12.dp))
+                    }
                     items(row.tags, key = { "tag-${it.id}" }) { tag ->
                         val rowKey = "tag-${tag.id}"
+                        val outline = MaterialTheme.colorScheme.outline
                         ReorderRow(tag.name, tag.color, isDark, !state.busy, scroll, viewportTop, viewportBottom, edge,
-                            if (draggedKey == rowKey) Modifier.zIndex(1f) else Modifier.animateItem(),
+                            (if (draggedKey == rowKey) Modifier.zIndex(1f) else Modifier.animateItem())
+                                .groupBorder(outline, top = false, bottom = row.tags.last().id == tag.id).padding(horizontal = 12.dp),
                             onDragState = { active -> draggedKey = if (active) rowKey else null },
                         ) { direction -> viewModel.moveSortTag(row.type.id, tag.id, direction) }
                     }
@@ -76,6 +86,34 @@ internal fun SortScreen(state: TagTypesState, viewModel: TagTypesViewModel, isDa
             OutlinedButton(onClick = onBack, enabled = !state.busy) { Text("Cancelar") }
         }
     }
+}
+
+private fun Modifier.groupBorder(color: Color, top: Boolean, bottom: Boolean): Modifier = drawBehind {
+    val stroke = 1.dp.toPx()
+    val half = stroke / 2
+    val right = size.width - half
+    val bottomEdge = size.height - half
+    val radius = minOf(8.dp.toPx(), size.height / 2, size.width / 2)
+    val path = Path().apply {
+        moveTo(half, if (top) radius else 0f)
+        if (top) {
+            quadraticTo(half, half, radius, half)
+            lineTo(right - radius, half)
+            quadraticTo(right, half, right, radius)
+        } else {
+            moveTo(right, 0f)
+        }
+        lineTo(right, if (bottom) bottomEdge - radius else size.height)
+        if (bottom) {
+            quadraticTo(right, bottomEdge, right - radius, bottomEdge)
+            lineTo(radius, bottomEdge)
+            quadraticTo(half, bottomEdge, half, bottomEdge - radius)
+        } else {
+            moveTo(half, size.height)
+        }
+        lineTo(half, if (top) radius else 0f)
+    }
+    drawPath(path, color, style = Stroke(width = stroke))
 }
 
 @Composable

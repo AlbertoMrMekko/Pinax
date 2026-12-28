@@ -1,6 +1,7 @@
 package com.albertomrmekko.pinax.tags
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -8,14 +9,22 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
+import com.albertomrmekko.pinax.R
 import com.albertomrmekko.pinax.collections.CollectionsScreen
 import com.albertomrmekko.pinax.collections.CollectionsViewModel
 import com.albertomrmekko.pinax.data.TagColor
@@ -66,21 +75,35 @@ internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesVi
 private fun CollectionEntryScreen(title: String, state: TagTypesState, viewModel: TagTypesViewModel, isDark: Boolean, onBack: () -> Unit, onTypes: () -> Unit, onSort: () -> Unit, onCreateItem: () -> Unit, onOpenItem: (Long) -> Unit) {
     val visibleItems = state.visibleItems
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BackButton(onClick = onBack)
-        Text(title, style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(value = state.search, onValueChange = viewModel::setSearch, label = { Text("Buscar elemento") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = viewModel::openFilters, enabled = !state.loading && !state.error) { Text("Filtros") }
-            if (state.hasActiveCriteria) TextButton(onClick = viewModel::clearSearchAndFilters) { Text("Limpiar") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            BackButton(onClick = onBack)
+            Button(onClick = onSort, enabled = !state.loading && !state.busy && !state.error) { Text("Configurar ordenación") }
         }
-        Button(onClick = onCreateItem, enabled = !state.loading && !state.busy) { Text("Crear elemento") }
-        Button(onClick = onTypes) { Text("Tipos de etiquetas") }
-        Button(onClick = onSort, enabled = !state.loading && !state.busy && !state.error) { Text("Configurar ordenación") }
-        if (state.loading) CircularProgressIndicator()
-        else if (state.error) Text("No se ha podido cargar la colección.", color = MaterialTheme.colorScheme.error)
-        else if (state.items.isEmpty() && !state.hasActiveCriteria) Text("Todavía no hay elementos.")
-        else if (visibleItems.isEmpty()) Text("No hay elementos que coincidan con la búsqueda y los filtros.")
-        else LazyColumn { items(visibleItems.size) { index -> val item = visibleItems[index]; Text(item.name, modifier = Modifier.fillMaxWidth().clickable { onOpenItem(item.id) }.padding(vertical = 12.dp)) } }
+        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.headlineMedium)
+            OutlinedTextField(value = state.search, onValueChange = viewModel::setSearch, label = { Text("Buscar elemento") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = viewModel::openFilters, enabled = !state.loading && !state.error) { Text("Filtros") }
+                if (state.hasActiveCriteria) TextButton(onClick = viewModel::clearSearchAndFilters) { Text("Limpiar") }
+            }
+            if (state.loading) CircularProgressIndicator()
+            else if (state.error) Text("No se ha podido cargar la colección.", color = MaterialTheme.colorScheme.error)
+            else if (state.items.isEmpty() && !state.hasActiveCriteria) Text("Todavía no hay elementos.")
+            else if (visibleItems.isEmpty()) Text("No hay elementos que coincidan con la búsqueda y los filtros.")
+            else {
+                val shape = RoundedCornerShape(8.dp)
+                LazyColumn(Modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape)) {
+                    itemsIndexed(visibleItems, key = { _, item -> item.id }) { index, item ->
+                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        Text(item.name, modifier = Modifier.fillMaxWidth().clickable { onOpenItem(item.id) }.padding(horizontal = 12.dp, vertical = 12.dp))
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = onTypes, modifier = Modifier.weight(1f)) { Text("Etiquetas") }
+            CreateButton("Crear elemento", enabled = !state.loading && !state.busy, onClick = onCreateItem, modifier = Modifier.weight(1f))
+        }
     }
     if (state.filterPanelOpen) FilterPanel(state, viewModel, isDark)
 }
@@ -148,7 +171,7 @@ private fun ItemDetailScreen(state: TagTypesState, itemId: Long, isDark: Boolean
         if (state.loading) CircularProgressIndicator()
         else if (item == null) Text("No se ha encontrado el elemento.")
         else {
-            Text(item.name, style = MaterialTheme.typography.headlineMedium)
+            Text(item.name, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineMedium)
             state.rows.forEach { row ->
                 val selected = state.assignments.firstOrNull { it.itemId == itemId && it.tagTypeId == row.type.id }?.tagId
                 ItemTagSelector(row, selected, isDark, !state.busy) { onSelect(row.type.id, it) }
@@ -200,31 +223,56 @@ private fun ItemErrorText(error: ItemError) {
 private fun TagTypesList(state: TagTypesState, isDark: Boolean, onBack: () -> Unit, onCreate: () -> Unit, onEdit: (TypeRow) -> Unit, onDelete: (Long, () -> Unit) -> Unit) {
     var deleting by rememberSaveable { mutableLongStateOf(0L) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BackButton(onClick = onBack, enabled = !state.busy)
-        Text("Tipos de etiquetas", style = MaterialTheme.typography.headlineMedium)
-        Button(onClick = onCreate, enabled = !state.busy) { Text("Crear tipo") }
-        if (state.error) Text("No se ha podido completar la operación.", color = MaterialTheme.colorScheme.error)
-        if (state.rows.isEmpty() && !state.loading) Text("Todavía no hay tipos de etiquetas.")
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(state.rows.size) { index ->
-                val row = state.rows[index]
-                Column {
-                    Text(row.type.name, style = MaterialTheme.typography.titleMedium)
-                    row.tags.forEach { tag -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { TagSwatch(tag.color, isDark); Text(tag.name) } }
-                    Row { TextButton(onClick = { onEdit(row) }, enabled = !state.busy) { Text("Editar") }; TextButton(onClick = { deleting = row.type.id }, enabled = !state.busy) { Text("Eliminar") } }
+        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BackButton(onClick = onBack, enabled = !state.busy)
+            Text("Tipos de etiquetas", style = MaterialTheme.typography.headlineMedium)
+            if (state.error) Text("No se ha podido completar la operación.", color = MaterialTheme.colorScheme.error)
+            if (state.rows.isEmpty() && !state.loading) Text("Todavía no hay tipos de etiquetas.")
+            if (state.rows.isNotEmpty()) {
+                val shape = RoundedCornerShape(8.dp)
+                LazyColumn(Modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape)) {
+                    itemsIndexed(state.rows, key = { _, row -> row.type.id }) { index, row ->
+                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(row.type.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
+                                IconButton(onClick = { onEdit(row) }, enabled = !state.busy) {
+                                    Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit), tint = if (isDark) Color.White else Color.Black)
+                                }
+                                IconButton(onClick = { deleting = row.type.id }, enabled = !state.busy) {
+                                    Icon(painterResource(R.drawable.ic_block), contentDescription = stringResource(R.string.delete), tint = if (isDark) Color(0xFFEF5350) else Color(0xFFB3261E))
+                                }
+                            }
+                            row.tags.forEach { tag ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    TagSwatch(tag.color, isDark)
+                                    Text(tag.name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp))
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
+        CreateButton("Crear etiqueta", enabled = !state.busy, onClick = onCreate, modifier = Modifier.align(Alignment.End))
     }
     if (deleting != 0L) AlertDialog(onDismissRequest = { if (!state.busy) deleting = 0 }, title = { Text("Eliminar tipo") }, text = { Text("Se eliminarán el tipo, sus etiquetas y sus asociaciones. ¿Quieres continuar?") }, confirmButton = { TextButton(enabled = !state.busy, onClick = { onDelete(deleting) { deleting = 0 } }) { Text("Eliminar") } }, dismissButton = { TextButton(enabled = !state.busy, onClick = { deleting = 0 }) { Text("Cancelar") } })
 }
 
 @Composable
+private fun CreateButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(onClick = onClick, enabled = enabled, modifier = modifier) {
+        Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(label)
+    }
+}
+@Composable
 private fun TagTypeEditor(state: TagTypesState, isDark: Boolean, viewModel: TagTypesViewModel, onBack: () -> Unit, onSave: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BackButton(onClick = onBack, enabled = !state.busy)
-        Text(if (state.editing == null) "Crear tipo" else "Editar tipo", style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(value = state.name, onValueChange = viewModel::setName, label = { Text("Nombre del tipo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Text(if (state.editing == null) "Crear tipo de etiqueta" else "Editar tipo", style = MaterialTheme.typography.headlineMedium)
+        OutlinedTextField(value = state.name, onValueChange = viewModel::setName, label = { Text("Nombre del tipo de etiqueta") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         if (state.error) Text("Revisa los nombres y colores. El tipo debe tener al menos una etiqueta y los nombres no pueden estar repetidos.", color = MaterialTheme.colorScheme.error)
         Button(onClick = viewModel::addTag, enabled = !state.busy) { Text("Añadir etiqueta") }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {

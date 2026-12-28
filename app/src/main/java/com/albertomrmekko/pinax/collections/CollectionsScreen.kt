@@ -1,19 +1,24 @@
 package com.albertomrmekko.pinax.collections
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.albertomrmekko.pinax.R
 
 @Composable
@@ -39,24 +44,38 @@ internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean 
                 }
             }
         }
-        Button(onClick = { editingId = 0; name = ""; viewModel.clearError(); dialogOpen = true }, enabled = !state.busy) { Text(stringResource(R.string.create_collection)) }
-        if (state.loading) CircularProgressIndicator()
-        else if (state.error == CollectionError.OPERATION_FAILED && !dialogOpen && deletingId == 0L) {
-            Text(stringResource(R.string.operation_failed), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = viewModel::refresh) { Text(stringResource(R.string.retry)) }
-        } else if (state.collections.isEmpty()) Text(stringResource(R.string.empty_collections))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(state.collections, key = { it.id }) { collection ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(collection.name, modifier = Modifier.weight(1f).clickable { onOpen(collection.id, collection.name) }.padding(vertical = 12.dp), style = MaterialTheme.typography.titleMedium)
-                    IconButton(onClick = { editingId = collection.id; name = collection.name; viewModel.clearError(); dialogOpen = true }, enabled = !state.busy) {
-                        Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit), tint = if (isDark) Color.White else Color.Black)
-                    }
-                    IconButton(onClick = { deletingId = collection.id }, enabled = !state.busy) {
-                        Icon(painterResource(R.drawable.ic_block), contentDescription = stringResource(R.string.delete), tint = if (isDark) Color(0xFFEF5350) else Color(0xFFB3261E))
+        Column(Modifier.weight(1f).fillMaxWidth()) {
+            if (state.loading) CircularProgressIndicator()
+            else if (state.error == CollectionError.OPERATION_FAILED && !dialogOpen && deletingId == 0L) {
+                Text(stringResource(R.string.operation_failed), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = viewModel::refresh) { Text(stringResource(R.string.retry)) }
+            } else if (state.collections.isEmpty()) Text(stringResource(R.string.empty_collections))
+            if (state.collections.isNotEmpty()) {
+                val shape = RoundedCornerShape(8.dp)
+                LazyColumn(Modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape)) {
+                    itemsIndexed(state.collections, key = { _, collection -> collection.id }) { index, collection ->
+                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(collection.name, modifier = Modifier.weight(1f).clickable { onOpen(collection.id, collection.name) }.padding(vertical = 18.dp), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp))
+                            IconButton(onClick = { editingId = collection.id; name = collection.name; viewModel.clearError(); dialogOpen = true }, enabled = !state.busy) {
+                                Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit), tint = if (isDark) Color.White else Color.Black)
+                            }
+                            IconButton(onClick = { deletingId = collection.id }, enabled = !state.busy) {
+                                Icon(painterResource(R.drawable.ic_block), contentDescription = stringResource(R.string.delete), tint = if (isDark) Color(0xFFEF5350) else Color(0xFFB3261E))
+                            }
+                        }
                     }
                 }
             }
+        }
+        Button(
+            onClick = { editingId = 0; name = ""; viewModel.clearError(); dialogOpen = true },
+            enabled = !state.busy,
+            modifier = Modifier.align(Alignment.End),
+        ) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.create_collection))
         }
     }
     if (dialogOpen) {

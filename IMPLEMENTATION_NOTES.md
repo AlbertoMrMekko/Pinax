@@ -156,3 +156,50 @@ Crear el proyecto Android y verificar su compilación y arranque antes de implem
 - Por solicitud del propietario, las seis acciones visibles «Volver» se presentan como una flecha hacia la izquierda mediante un vector local y un componente compartido. Se conserva «Volver» como descripción para accesibilidad y se mantienen las condiciones de habilitación y las acciones de navegación existentes.
 - El APK se actualizó sobre la instalación existente en el teléfono conectado y se solicitó el inicio de la actividad. No se ejecutaron pruebas instrumentadas en ese teléfono por el riesgo de desinstalación y pérdida de datos documentado anteriormente; la apariencia y la navegación requieren comprobación visual.
 - Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`.
+
+## Contorno de colecciones
+
+- Por solicitud del propietario, las colecciones se muestran dentro de un contorno común de esquinas redondeadas, con separadores entre filas y color adaptado al tema. Cuando no hay colecciones se mantiene el mensaje de lista vacía sin contorno.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`. El APK se actualizó sobre la instalación existente en el teléfono y se solicitó abrir la actividad. La apariencia y la interacción requieren comprobación visual; no se ejecutaron pruebas instrumentadas en ese teléfono por el riesgo de pérdida de datos documentado anteriormente.
+
+## Tamaño de colecciones y botón de creación
+
+- Las filas de colecciones tienen mayor altura y usan la tipografía `headlineSmall`, menor que el título `headlineMedium`. El botón de creación permanece en la esquina inferior derecha con un icono de suma; la lista conserva su desplazamiento dentro del espacio disponible.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`. El APK se actualizó sobre la instalación existente en el teléfono y se solicitó abrir la actividad. La apariencia y la interacción requieren comprobación visual; no se ejecutaron pruebas instrumentadas en ese teléfono por el riesgo de pérdida de datos documentado anteriormente.
+
+- Ajuste posterior solicitado por el propietario: los nombres de colecciones usan `titleLarge`, un tamaño menor, con una altura mínima de fila de 80 dp. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual.
+
+## Contorno de elementos
+
+- Por solicitud del propietario, la lista de elementos visibles utiliza el mismo contorno redondeado y separadores que la lista de colecciones, conservando el tamaño de letra de los elementos. Los mensajes de lista vacía o sin coincidencias se mantienen fuera del contorno.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`. El APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual; no se ejecutaron pruebas instrumentadas por el riesgo de pérdida de datos documentado anteriormente.
+
+## Diseño de la lista de tipos de etiquetas
+
+- Cada tipo se agrupa con sus etiquetas dentro de un contorno común, separado de los demás por una línea. Los controles de edición y eliminación usan los mismos iconos y colores que las colecciones, situados a la derecha del nombre y con descripciones accesibles. Se incrementaron ligeramente los tamaños de los nombres de tipos y etiquetas.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`. El APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual; no se ejecutaron pruebas instrumentadas por el riesgo de pérdida de datos documentado anteriormente.
+
+## Botones de creación inferiores
+
+- Por solicitud del propietario, las pantallas de tipos y elementos reservan una zona inferior fija para las acciones «+ Crear etiqueta» y «+ Crear elemento», respectivamente. La primera conserva el flujo existente de creación de un tipo con sus etiquetas. Las listas disponen del espacio restante y se desplazan cuando no caben.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`. El APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual, incluido el desplazamiento con muchos elementos; no se ejecutaron pruebas instrumentadas por el riesgo de pérdida de datos documentado anteriormente.
+
+- Nuevo ajuste solicitado: los nombres de colecciones pasan a 20 sp y la altura mínima de fila a 72 dp, con menor espacio vertical. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual.
+
+- Por solicitud del propietario se eliminó la explicación situada bajo el título de configuración de ordenación, sin cambiar el comportamiento de arrastre. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual.
+
+## Acciones fijas de la colección
+
+- Por solicitud del propietario, «Configurar ordenación» se sitúa arriba a la derecha y «Etiquetas» abajo a la izquierda, junto a «+ Crear elemento» abajo a la derecha. La lista conserva el espacio restante y su desplazamiento; se mantienen las acciones y condiciones de habilitación existentes.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`. El APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual, especialmente en pantallas estrechas y con letra ampliada; no se ejecutaron pruebas instrumentadas por el riesgo de pérdida de datos documentado anteriormente.
+
+- Por solicitud del propietario, «Etiquetas» y «+ Crear elemento» reparten por igual el ancho de la barra inferior y mantienen la separación entre ambos. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual, en particular con texto ampliado.
+
+## Agrupación visual de ordenación y detalle
+
+- La sección de ordenación de etiquetas rodea cada tipo y sus etiquetas con un contorno; el título de tipo usa una tipografía ligeramente mayor. El contorno se dibuja por segmentos sobre las filas de la lista para conservar los elementos independientes, sus claves y los controles de arrastre y accesibilidad. El nombre del elemento en su detalle se centra horizontalmente.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`. El APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual del contorno, el desplazamiento y el arrastre, así como del centrado; no se ejecutaron pruebas instrumentadas por el riesgo de pérdida de datos documentado anteriormente.
+
+- Por una nueva solicitud del propietario, los nombres de colecciones pasan a 18 sp y la altura mínima de fila a 64 dp, con menos espacio vertical. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual.
+
+- Por solicitud del propietario, el formulario de creación muestra «Crear tipo de etiqueta» y el campo compartido de creación y edición muestra «Nombre del tipo de etiqueta». Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual.
