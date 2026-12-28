@@ -66,7 +66,7 @@ internal fun PinaxNavigation(collections: CollectionsViewModel, tags: TagTypesVi
 private fun CollectionEntryScreen(title: String, state: TagTypesState, viewModel: TagTypesViewModel, isDark: Boolean, onBack: () -> Unit, onTypes: () -> Unit, onSort: () -> Unit, onCreateItem: () -> Unit, onOpenItem: (Long) -> Unit) {
     val visibleItems = state.visibleItems
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack) { Text("Volver") }
+        BackButton(onClick = onBack)
         Text(title, style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(value = state.search, onValueChange = viewModel::setSearch, label = { Text("Buscar elemento") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -125,7 +125,7 @@ private fun FilterPanel(state: TagTypesState, viewModel: TagTypesViewModel, isDa
 @Composable
 private fun ItemCreateScreen(state: TagTypesState, viewModel: TagTypesViewModel, isDark: Boolean, onBack: () -> Unit, onSave: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack, enabled = !state.busy) { Text("Volver") }
+        BackButton(onClick = onBack, enabled = !state.busy)
         Text("Crear elemento", style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(value = state.itemName, onValueChange = viewModel::setItemName, label = { Text("Nombre del elemento") }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = state.itemError != null)
         state.rows.forEach { row ->
@@ -144,7 +144,7 @@ private fun ItemDetailScreen(state: TagTypesState, itemId: Long, isDark: Boolean
     var confirming by rememberSaveable { mutableStateOf(false) }
     val item = state.items.firstOrNull { it.id == itemId }
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack, enabled = !state.busy) { Text("Volver") }
+        BackButton(onClick = onBack, enabled = !state.busy)
         if (state.loading) CircularProgressIndicator()
         else if (item == null) Text("No se ha encontrado el elemento.")
         else {
@@ -200,7 +200,7 @@ private fun ItemErrorText(error: ItemError) {
 private fun TagTypesList(state: TagTypesState, isDark: Boolean, onBack: () -> Unit, onCreate: () -> Unit, onEdit: (TypeRow) -> Unit, onDelete: (Long, () -> Unit) -> Unit) {
     var deleting by rememberSaveable { mutableLongStateOf(0L) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack, enabled = !state.busy) { Text("Volver") }
+        BackButton(onClick = onBack, enabled = !state.busy)
         Text("Tipos de etiquetas", style = MaterialTheme.typography.headlineMedium)
         Button(onClick = onCreate, enabled = !state.busy) { Text("Crear tipo") }
         if (state.error) Text("No se ha podido completar la operación.", color = MaterialTheme.colorScheme.error)
@@ -222,7 +222,7 @@ private fun TagTypesList(state: TagTypesState, isDark: Boolean, onBack: () -> Un
 @Composable
 private fun TagTypeEditor(state: TagTypesState, isDark: Boolean, viewModel: TagTypesViewModel, onBack: () -> Unit, onSave: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = onBack, enabled = !state.busy) { Text("Volver") }
+        BackButton(onClick = onBack, enabled = !state.busy)
         Text(if (state.editing == null) "Crear tipo" else "Editar tipo", style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(value = state.name, onValueChange = viewModel::setName, label = { Text("Nombre del tipo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         if (state.error) Text("Revisa los nombres y colores. El tipo debe tener al menos una etiqueta y los nombres no pueden estar repetidos.", color = MaterialTheme.colorScheme.error)

@@ -36,7 +36,7 @@ internal fun SortScreen(state: TagTypesState, viewModel: TagTypesViewModel, isDa
     var viewportBottom by remember { mutableFloatStateOf(0f) }
     val edge = with(LocalDensity.current) { 48.dp.toPx() }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = onBack, enabled = !state.busy) { Text("Volver") }
+        BackButton(onClick = onBack, enabled = !state.busy)
         Text("Configurar ordenación", style = MaterialTheme.typography.headlineMedium)
         Text("Mantén pulsado el símbolo y arrastra para cambiar el orden.")
         if (state.sortError) Text("No se ha podido guardar la ordenación. Inténtalo de nuevo.", color = MaterialTheme.colorScheme.error)

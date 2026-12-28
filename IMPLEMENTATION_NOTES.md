@@ -150,3 +150,9 @@ Crear el proyecto Android y verificar su compilación y arranque antes de implem
 
 - El propietario ha comprobado manualmente que la exportación y la importación funcionan y ha decidido posponer el aumento de cobertura. Al cambiar el tema, la entrada de navegación conservada podía usar valores anteriores: ahora cada pantalla lee el tema actual, y la pantalla de colecciones recibe también las acciones y la disponibilidad actuales de importación y exportación. Se mantienen los colores y textos acordados.
 - Con JDK 17 han pasado `assembleDebug`, `lintDebug`, `testDebugUnitTest` y `assembleDebugAndroidTest`. Se ha añadido una prueba Compose que usa la navegación real y comprueba el menú y los píxeles del lápiz al cambiar de tema en ambos sentidos sin navegar; la prueba compila, pero no se ha ejecutado por el bloqueo visual de MIUI ya documentado. La aplicación se actualizó sobre la instalación existente mediante ADB, sin desinstalarla ni ejecutar `connectedDebugAndroidTest`. El propietario comprobó en el teléfono que el menú y el lápiz se actualizan correctamente en ambos sentidos sin salir de la pantalla.
+
+## Flechas de navegación
+
+- Por solicitud del propietario, las seis acciones visibles «Volver» se presentan como una flecha hacia la izquierda mediante un vector local y un componente compartido. Se conserva «Volver» como descripción para accesibilidad y se mantienen las condiciones de habilitación y las acciones de navegación existentes.
+- El APK se actualizó sobre la instalación existente en el teléfono conectado y se solicitó el inicio de la actividad. No se ejecutaron pruebas instrumentadas en ese teléfono por el riesgo de desinstalación y pérdida de datos documentado anteriormente; la apariencia y la navegación requieren comprobación visual.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`.
