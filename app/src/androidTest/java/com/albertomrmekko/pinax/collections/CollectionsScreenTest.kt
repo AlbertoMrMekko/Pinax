@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -83,6 +84,18 @@ class CollectionsScreenTest {
         compose.onNodeWithText("Cancelar").performClick()
         waitForText("Árbol")
 
+        compose.onNodeWithContentDescription("Editar").assertDoesNotExist()
+        compose.onNodeWithText("Árbol").assertIsEnabled()
+        compose.onNodeWithText("Editar colección").performClick()
+        compose.onNodeWithText("Árbol").assertIsNotEnabled()
+        compose.onNodeWithText("Crear colección").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Ajustes").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Terminar edición de colecciones").performClick()
+        compose.onNodeWithText("Árbol").assertIsEnabled()
+        compose.onNodeWithText("Crear colección").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Ajustes").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Eliminar").assertDoesNotExist()
+        compose.onNodeWithText("Editar colección").performClick()
         compose.onNodeWithContentDescription("Editar").performClick()
         compose.onNodeWithText("Nombre").assertTextContains("Árbol")
         compose.onNodeWithText("Nombre").performTextClearance()

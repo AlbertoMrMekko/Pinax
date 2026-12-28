@@ -5,6 +5,7 @@
     <string name="create_collection">Crear colección</string>
     <string name="new_collection">Nueva colección</string>
     <string name="edit_collection">Editar colección</string>
+    <string name="finish_editing_collections">Terminar edición de colecciones</string>
     <string name="empty_collections">Todavía no hay colecciones.</string>
     <string name="collection_name">Nombre</string>
     <string name="edit">Editar</string>

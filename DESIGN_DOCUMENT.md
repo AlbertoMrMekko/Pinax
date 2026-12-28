@@ -90,6 +90,7 @@ Se admiten tildes, ñ y signos como paréntesis. No se admiten emojis ni pictogr
 - **FR-COL-02 — Crear colección:** el usuario podrá crear una colección proporcionando un nombre.
 - **FR-COL-03 — Editar colección:** el usuario podrá cambiar el nombre de una colección existente. No se editará ninguna otra propiedad de la colección.
 - **FR-COL-04 — Eliminar colección:** el usuario podrá eliminar una colección. La aplicación debe pedir confirmación y, tras confirmarse, eliminar permanentemente todos sus elementos, grupos, etiquetas y asociaciones.
+- **FR-COL-06 — Modo de edición:** la lista dispone de «Editar colección» abajo a la izquierda. Al activarlo aparecen los iconos para editar y eliminar cada colección, se bloquea el acceso a las colecciones, se ocultan las acciones de crear colección y ajustes, y el botón se sustituye por otro del mismo tamaño con un icono de confirmación para salir del modo. Fuera de ese modo los iconos están ocultos y se puede acceder a las colecciones.
 - **FR-COL-05 — Orden de colecciones:** la lista inicial de colecciones se mostrará por orden de creación, de más antiguas a más recientes.
 
 ### Gestión de grupos de etiquetas
@@ -464,6 +465,7 @@ La acción para acceder a la configuración de ordenación está ubicada en la p
 - Las colecciones se muestran por orden de creación, de más antiguas a más recientes. Las colecciones creadas posteriormente aparecerán después de las existentes. Cambiar el nombre de una colección no modificará su posición en la lista.
 - Crear colección: abre un diálogo sobre la lista para introducir el nombre. Cancelar cierra el diálogo sin cambios; guardar un nombre válido crea la colección y cierra el diálogo mostrando la lista actualizada. La configuración inicial de ordenación tiene como único criterio la fecha de creación ascendente. Los errores de validación se muestran en el diálogo para poder corregirlos.
 - Editar colección: abre un diálogo sobre la lista y solo permite modificar el nombre. Cancelar cierra el diálogo sin cambios; guardar un nombre válido lo cierra y muestra la lista actualizada. Los errores se muestran en el diálogo.
+- En modo edición, activado mediante «Editar colección» abajo a la izquierda, no se puede abrir ninguna colección. El botón de confirmación tiene el mismo tamaño que «Editar colección», termina el modo y restablece el acceso, la creación de colecciones y los ajustes; estas dos acciones se ocultan durante la edición. Fuera del modo se ocultan los iconos de edición y eliminación.
 - Las acciones de edición y eliminación se muestran como iconos: lápiz blanco en tema oscuro y negro en tema claro, y símbolo de prohibido rojo para eliminar.
 - Eliminar colección: requiere advertencia y confirmación; al confirmar elimina todo el contenido dependiente de la colección.
 - Al pulsar una colección se abre su pantalla de elementos.

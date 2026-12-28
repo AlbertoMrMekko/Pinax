@@ -54,13 +54,19 @@ class NavigationThemeTest {
     @After fun cleanup() { database.close() }
 
     @Test fun changingThemeUpdatesMenuAndEditIconWithoutNavigating() {
+        compose.onNodeWithText("Editar colección").performClick()
         assertIconHasContrastingPixels(light = true)
+        compose.onNodeWithContentDescription("Terminar edición de colecciones").performClick()
         compose.onNodeWithContentDescription("Ajustes").performClick()
         compose.onNodeWithText("Modo claro").performClick()
+        compose.onNodeWithText("Editar colección").performClick()
         assertIconHasContrastingPixels(light = false)
+        compose.onNodeWithContentDescription("Terminar edición de colecciones").performClick()
         compose.onNodeWithContentDescription("Ajustes").performClick()
         compose.onNodeWithText("Modo oscuro").performClick()
+        compose.onNodeWithText("Editar colección").performClick()
         assertIconHasContrastingPixels(light = true)
+        compose.onNodeWithContentDescription("Terminar edición de colecciones").performClick()
         compose.onNodeWithContentDescription("Ajustes").performClick()
         compose.onNodeWithText("Modo claro").assertExists()
     }

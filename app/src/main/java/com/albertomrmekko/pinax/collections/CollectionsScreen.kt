@@ -13,6 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -24,6 +26,7 @@ import com.albertomrmekko.pinax.R
 @Composable
 internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean = true, onThemeChange: (Boolean) -> Unit = {}, onExport: () -> Unit = {}, exportEnabled: Boolean = false, onImport: () -> Unit = {}, importEnabled: Boolean = false, onOpen: (Long, String) -> Unit = { _, _ -> }) {
     val state by viewModel.state.collectAsState()
+    var editMode by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableLongStateOf(0L) }
     var deletingId by rememberSaveable { mutableLongStateOf(0L) }
     var dialogOpen by rememberSaveable { mutableStateOf(false) }
@@ -33,7 +36,7 @@ internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.collections_title), style = MaterialTheme.typography.headlineMedium)
-            Box {
+            if (!editMode) Box {
                 IconButton(onClick = { settingsOpen = true }) {
                     Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings))
                 }
@@ -56,26 +59,36 @@ internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean 
                     itemsIndexed(state.collections, key = { _, collection -> collection.id }) { index, collection ->
                         if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(collection.name, modifier = Modifier.weight(1f).clickable { onOpen(collection.id, collection.name) }.padding(vertical = 18.dp), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp))
+                            Text(collection.name, modifier = Modifier.weight(1f).clickable(enabled = !editMode) { onOpen(collection.id, collection.name) }.padding(vertical = 18.dp), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp))
+                            if (editMode) {
                             IconButton(onClick = { editingId = collection.id; name = collection.name; viewModel.clearError(); dialogOpen = true }, enabled = !state.busy) {
                                 Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit), tint = if (isDark) Color.White else Color.Black)
                             }
                             IconButton(onClick = { deletingId = collection.id }, enabled = !state.busy) {
                                 Icon(painterResource(R.drawable.ic_block), contentDescription = stringResource(R.string.delete), tint = if (isDark) Color(0xFFEF5350) else Color(0xFFB3261E))
                             }
+                            }
                         }
                     }
                 }
             }
         }
-        Button(
-            onClick = { editingId = 0; name = ""; viewModel.clearError(); dialogOpen = true },
-            enabled = !state.busy,
-            modifier = Modifier.align(Alignment.End),
-        ) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.create_collection))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            if (editMode) {
+                Button(onClick = { editMode = false }, enabled = !state.busy) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.edit_collection), Modifier.alpha(0f).clearAndSetSemantics { })
+                        Icon(painterResource(R.drawable.ic_done), contentDescription = stringResource(R.string.finish_editing_collections))
+                    }
+                }
+            } else {
+                Button(onClick = { editMode = true }, enabled = !state.busy) { Text(stringResource(R.string.edit_collection)) }
+                Button(onClick = { editingId = 0; name = ""; viewModel.clearError(); dialogOpen = true }, enabled = !state.busy) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.create_collection))
+                }
+            }
         }
     }
     if (dialogOpen) {
