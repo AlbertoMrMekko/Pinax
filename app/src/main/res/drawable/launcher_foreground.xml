@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- A self-contained outline remains visible with different launcher masks. -->
+    <path android:fillColor="#FFFFFF" android:pathData="M41,21 L67,21 C78.05,21 87,29.95 87,41 L87,67 C87,78.05 78.05,87 67,87 L41,87 C29.95,87 21,78.05 21,67 L21,41 C21,29.95 29.95,21 41,21 Z" />
+    <path android:fillColor="#06132F" android:pathData="M41,24 L67,24 C76.39,24 84,31.61 84,41 L84,67 C84,76.39 76.39,84 67,84 L41,84 C31.61,84 24,76.39 24,67 L24,41 C24,31.61 31.61,24 41,24 Z" />
+    <group android:pivotX="54" android:pivotY="50" android:scaleX="0.8" android:scaleY="0.8" android:translateY="4">
+    <path android:fillColor="#FF2948" android:pathData="M23,37 L30.5,37 L33,39.5 L33,45 L23,45 Z M31,37.5 L32.5,39 L31,39 Z M23,49 L28,49 C31.4,49 33,50.7 33,53.5 C33,56.3 31.4,58 28,58 L26.5,58 L26.5,63 L23,63 Z M26.5,52 L26.5,55 L27.7,55 C28.8,55 29.3,54.5 29.3,53.5 C29.3,52.5 28.8,52 27.7,52 Z" android:fillType="evenOdd" />
+    <path android:fillColor="#FFBC00" android:pathData="M35.5,37 L43,37 L45.5,39.5 L45.5,45 L35.5,45 Z M43.5,37.5 L45,39 L43.5,39 Z M36.5,49 L42,49 L42,63 L36.5,63 Z" android:fillType="evenOdd" />
+    <path android:fillColor="#32DB36" android:pathData="M48,37 L55.5,37 L58,39.5 L58,45 L48,45 Z M56,37.5 L57.5,39 L56,39 Z M47.5,49 L51.5,49 L56,57 L56,49 L60,49 L60,63 L56,63 L51.5,55 L51.5,63 L47.5,63 Z" android:fillType="evenOdd" />
+    <path android:fillColor="#2085FA" android:pathData="M60.5,37 L68,37 L70.5,39.5 L70.5,45 L60.5,45 Z M68.5,37.5 L70,39 L68.5,39 Z M65,49 L70,49 L74.5,63 L70.5,63 L69.9,60.5 L65.1,60.5 L64.5,63 L60.5,63 Z M67.5,52.5 L66,57.5 L69,57.5 Z" android:fillType="evenOdd" />
+    <path android:fillColor="#A23FF4" android:pathData="M73,37 L80.5,37 L83,39.5 L83,45 L73,45 Z M81,37.5 L82.5,39 L81,39 Z M74,49 L78.4,49 L80.3,52.8 L82.2,49 L86.5,49 L82.6,55.8 L86.8,63 L82.3,63 L80.2,58.8 L78,63 L73.7,63 L77.9,55.8 Z" android:fillType="evenOdd" />
+    </group>
+</vector>

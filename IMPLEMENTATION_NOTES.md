@@ -244,3 +244,9 @@ Crear el proyecto Android y verificar su compilación y arranque antes de implem
 ## Identidad visual pendiente
 
 - El propietario indica que falta crear un logo para la aplicación. Queda pendiente su diseño y su incorporación como icono de la app antes de preparar la distribución.
+
+## Icono de lanzamiento
+
+- El propietario eligió el diseño de fondo azul oscuro con documentos y letras PINAX en rojo, amarillo, verde, azul y violeta. Se ha dibujado como recurso vectorial y se ha configurado como icono adaptable, con el contenido dentro de la zona segura para las máscaras de los lanzadores. El manifiesto declara el mismo recurso para los iconos normal y redondo.
+- Con JDK 17 se completaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`. El APK se actualizó en el teléfono y Android aceptó la solicitud de abrir la actividad. La apariencia real del icono en el lanzador queda pendiente de revisión visual. No se ejecutaron pruebas instrumentadas por las limitaciones y el riesgo para los datos documentados anteriormente.
+- Por decisión del propietario se añadió un contorno blanco grueso dentro de la zona segura del icono adaptable; el contenido se redujo para dejarle espacio. Esto mantiene el contorno visible con distintas máscaras, aunque su apariencia en el lanzador real queda pendiente de revisión visual. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK actualizado se instaló en el teléfono. No se ejecutaron pruebas instrumentadas.
