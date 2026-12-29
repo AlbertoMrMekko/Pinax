@@ -84,9 +84,9 @@ internal fun SortScreen(state: TagTypesState, viewModel: TagTypesViewModel, isDa
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onSave, enabled = !state.busy && !state.loading) { Text("Guardar") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             OutlinedButton(onClick = onBack, enabled = !state.busy) { Text("Cancelar") }
+            Button(onClick = onSave, enabled = !state.busy && !state.loading) { Text("Guardar") }
         }
     }
 }

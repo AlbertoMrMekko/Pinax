@@ -34,7 +34,7 @@ internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean 
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.collections_title), style = MaterialTheme.typography.headlineMedium)
             if (!editMode) Box {
                 IconButton(onClick = { settingsOpen = true }) {

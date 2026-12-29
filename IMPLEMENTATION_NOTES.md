@@ -236,3 +236,7 @@ Crear el proyecto Android y verificar su compilación y arranque antes de implem
 - Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug`, `:app:testDebugUnitTest` y `:app:assembleDebugAndroidTest`. El APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual e interacción, incluido el retroceso del sistema y la vuelta desde edición; no se ejecutaron pruebas instrumentadas por las limitaciones documentadas.
 
 - La cabecera de cada grupo reserva una altura mínima de 48 dp y el ancho de los dos iconos incluso fuera del modo edición, para mantener la posición de las etiquetas y el ajuste de los nombres al activar el modo. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual con nombres largos y texto ampliado.
+
+- Por solicitud del propietario, la barra fija de configuración de ordenación muestra «Cancelar» a la izquierda y «Guardar» a la derecha. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual.
+
+- La cabecera de colecciones conserva una altura mínima de 48 dp al ocultar ajustes en modo edición, para mantener la lista en su posición. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó sobre la instalación existente en el teléfono. Pendiente de comprobación visual.
