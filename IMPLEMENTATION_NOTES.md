@@ -255,3 +255,20 @@ Crear el proyecto Android y verificar su compilación y arranque antes de implem
 
 - Por solicitud del propietario se eliminó el contorno exterior de la lista de colecciones. Los separadores entre filas conservan el color anterior y se acortan con un margen horizontal de 24 dp a cada lado; el resto de las listas no cambia.
 - Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`, y se actualizó el APK en el teléfono. La apariencia queda pendiente de revisión visual; no se ejecutaron pruebas instrumentadas por las limitaciones y el riesgo para los datos documentados anteriormente.
+
+## Separadores de elementos
+
+- Por solicitud del propietario se eliminó el contorno exterior de la lista de elementos y se acortaron sus separadores con el mismo margen horizontal de 24 dp a cada lado usado en colecciones. Se conservan las etiquetas asignadas y la interacción de las filas.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`, y el APK actualizado se instaló en el teléfono. La apariencia queda pendiente de revisión visual; no se ejecutaron pruebas instrumentadas por las limitaciones y el riesgo para los datos documentados anteriormente.
+
+## Separadores de grupos de etiquetas
+
+- Por solicitud del propietario se eliminó el contorno exterior de la lista de grupos de etiquetas y se acortaron los separadores entre grupos con un margen horizontal de 24 dp, igual que en colecciones y elementos. Se conservan las etiquetas y controles de cada grupo.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`. Tras un primer intento fallido sin detalle y una reconexión del teléfono, el APK se instaló correctamente. La apariencia queda pendiente de revisión visual; no se ejecutaron pruebas instrumentadas por las limitaciones y el riesgo para los datos documentados anteriormente.
+
+## Actualización de la paleta
+
+- El propietario modificó los valores RGB de amarillo, naranja y marrón y confirmó que se actualice la tabla P-04 con la paleta completa vigente. Se amplió la prueba local para verificar los ocho valores en ambos temas; la apreciación visual de los colores sigue pendiente de revisión en el teléfono.
+- El APK normal se actualizó sobre la instalación existente y se confirmó que la aplicación sigue instalada. Para proteger sus datos se preparó una variante de pruebas con identificador independiente. `connectedDebugAndroidTest` no llegó a ejecutar pruebas: el teléfono rechazó la instalación de esa variante con `INSTALL_FAILED_USER_RESTRICTED`. La limitación previa de las pruebas visuales en MIUI sigue pendiente.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug`, las 13 pruebas de `:app:testDebugUnitTest` y `:app:assembleDebugAndroidTest`. No hubo fallos locales que requiriesen corrección; las pruebas instrumentadas compilaron, pero no se ejecutaron por el bloqueo indicado.
+- El propietario cambió posteriormente el amarillo del tema claro a `#E5E917`; se actualizaron la tabla P-04 y la prueba de paleta. Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`; el APK se actualizó en el teléfono. La comprobación visual en modo claro queda pendiente. No se repitieron las pruebas instrumentadas por el bloqueo de instalación documentado anteriormente.

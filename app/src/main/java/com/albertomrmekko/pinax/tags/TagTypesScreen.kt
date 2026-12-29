@@ -2,7 +2,6 @@ package com.albertomrmekko.pinax.tags
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -10,13 +9,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
@@ -96,10 +93,9 @@ private fun CollectionEntryScreen(title: String, state: TagTypesState, viewModel
             else if (state.items.isEmpty() && !state.hasActiveCriteria) Text("Todavía no hay elementos.")
             else if (visibleItems.isEmpty()) Text("No hay elementos que coincidan con la búsqueda y los filtros.")
             else {
-                val shape = RoundedCornerShape(8.dp)
-                LazyColumn(Modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape)) {
+                LazyColumn(Modifier.fillMaxWidth()) {
                     itemsIndexed(visibleItems, key = { _, item -> item.id }) { index, item ->
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        if (index > 0) HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outline)
                         Column(Modifier.fillMaxWidth().clickable { onOpenItem(item.id) }.padding(horizontal = 12.dp, vertical = 12.dp)) {
                             Text(item.name)
                             val tags = itemTags[item.id].orEmpty()
@@ -251,10 +247,9 @@ private fun TagTypesList(state: TagTypesState, isDark: Boolean, active: Boolean,
             if (state.error) Text("No se ha podido completar la operación.", color = MaterialTheme.colorScheme.error)
             if (state.rows.isEmpty() && !state.loading) Text("Todavía no hay grupos de etiquetas.")
             if (state.rows.isNotEmpty()) {
-                val shape = RoundedCornerShape(8.dp)
-                LazyColumn(Modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape)) {
+                LazyColumn(Modifier.fillMaxWidth()) {
                     itemsIndexed(state.rows, key = { _, row -> row.type.id }) { index, row ->
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        if (index > 0) HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outline)
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(row.type.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))

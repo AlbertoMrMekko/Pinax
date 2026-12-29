@@ -388,7 +388,7 @@ Los filtros no se guardan como vistas persistentes en el MVP.
 - La paleta debe ser legible sobre el fondo oscuro predeterminado y también sobre el fondo claro opcional.
 - Cada etiqueta debe tener asociado exactamente un color de la paleta.
 - La paleta inicial está formada por los identificadores `YELLOW`, `RED`, `BLUE`, `GREEN`, `PURPLE`, `ORANGE`, `BROWN` y `PINK`; sus valores por tema figuran en la decisión P-04.
-- Cada identificador tendrá asociados en la implementación dos valores hexadecimales: uno para el tema claro y otro para el tema oscuro. Los valores exactos están pendientes de decisión y deberán permitir una buena visibilidad y distinción de los colores en cada tema.
+- Cada identificador tendrá asociados en la implementación dos valores hexadecimales: uno para el tema claro y otro para el tema oscuro. Los valores acordados figuran en la decisión P-04 y deben permitir una buena visibilidad y distinción de los colores en cada tema.
 - La selección de color de cada etiqueta se almacenará mediante un identificador de texto estable, por ejemplo `GREEN`, no mediante un valor hexadecimal.
 - El mismo identificador se incluirá en la exportación y se validará contra la paleta admitida durante la importación.
 
@@ -1700,24 +1700,24 @@ Este documento evita que el agente implementador invente detalles. Los requisito
 
 | ID | Asunto | Estado actual / opciones | Impacto |
 |---|---|---|---|
-| P-04 | Paleta de colores | Decidida inicialmente por delegación del propietario el 18 de diciembre de 2026; revisable posteriormente. Ver tabla siguiente. | UI, almacenamiento, JSON. |
+| P-04 | Paleta de colores | Valores actuales elegidos por el propietario; revisables posteriormente. Ver tabla siguiente. | UI, almacenamiento, JSON. |
 | P-11 | Mensajes exactos | El propietario delega la redacción de los mensajes visibles en español; serán revisables. Los logs técnicos de depuración se escribirán en inglés. | UX/copy y depuración. |
 | T-17 | Creación de pipeline CI/CD | Pendiente de definir. No se ha decidido todavía la herramienta, el alcance ni las comprobaciones y automatizaciones que incluirá. | Automatización del build, pruebas y controles de calidad del proyecto. |
 
 ## B. Decisiones técnicas pendientes
 
-Paleta inicial aprobada por delegación (hexadecimal RGB):
+Paleta actual aprobada por el propietario (hexadecimal RGB):
 
 | Identificador | Tema claro | Tema oscuro |
 |---|---|---|
-| YELLOW | `#805600` | `#FFCA62` |
-| RED | `#BA1A1A` | `#FFB4AB` |
-| BLUE | `#005AC1` | `#ADC6FF` |
-| GREEN | `#386A20` | `#A1D67C` |
-| PURPLE | `#6750A4` | `#D0BCFF` |
-| ORANGE | `#9C4300` | `#FFB68C` |
-| BROWN | `#795548` | `#E7BDB0` |
-| PINK | `#A33768` | `#FFB0CB` |
+| YELLOW | `#E5E917` | `#FFDA00` |
+| RED | `#FF0000` | `#FF0000` |
+| BLUE | `#5CE6E9` | `#5CE6E9` |
+| GREEN | `#80E638` | `#80E638` |
+| PURPLE | `#A027D6` | `#B14DDD` |
+| ORANGE | `#FF6E24` | `#FF681B` |
+| BROWN | `#B64D17` | `#73441E` |
+| PINK | `#EE22CA` | `#F63FD6` |
 
 | ID | Asunto | Propuesta que se puede evaluar | Impacto |
 |---|---|---|---|
