@@ -1,10 +1,8 @@
 package com.albertomrmekko.pinax.collections
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
@@ -12,7 +10,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
@@ -54,10 +51,9 @@ internal fun CollectionsScreen(viewModel: CollectionsViewModel, isDark: Boolean 
                 TextButton(onClick = viewModel::refresh) { Text(stringResource(R.string.retry)) }
             } else if (state.collections.isEmpty()) Text(stringResource(R.string.empty_collections))
             if (state.collections.isNotEmpty()) {
-                val shape = RoundedCornerShape(8.dp)
-                LazyColumn(Modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape)) {
+                LazyColumn(Modifier.fillMaxWidth()) {
                     itemsIndexed(state.collections, key = { _, collection -> collection.id }) { index, collection ->
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        if (index > 0) HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outline)
                         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(collection.name, modifier = Modifier.weight(1f).clickable(enabled = !editMode) { onOpen(collection.id, collection.name) }.padding(vertical = 18.dp), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp))
                             if (editMode) {
