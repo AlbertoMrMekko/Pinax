@@ -2,7 +2,9 @@
 
 Fecha: 9 de diciembre de 2026.
 
-## Pendientes para continuar el desarrollo
+La [revisión de Pinax 1.0.0](#revisión-del-contrato-de-pinax-100) recoge el estado del contrato y las comprobaciones de esta versión.
+
+## Pendientes iniciales para continuar el desarrollo
 
 Lista señalada por el propietario para retomar en una conversación posterior:
 
@@ -12,7 +14,6 @@ Lista señalada por el propietario para retomar en una conversación posterior:
 - Completar los tests de la aplicación, incluida la medición de cobertura exigida por el contrato.
 - Rediseñar la interfaz visual de la aplicación.
 - Revisar el documento de diseño para identificar funcionalidades pendientes y comprobar los criterios de aceptación.
-- Definir y crear el pipeline de GitHub; su alcance está pendiente de decisión en el contrato.
 - Identificar y tratar otras tareas que aún no estén definidas.
 
 La exportación está implementada: las últimas comprobaciones registradas incluyen 8 pruebas locales y 24 instrumentadas de exportación, repositorio y tema. Sigue pendiente probar manualmente la selección de un destino y la escritura mediante un proveedor de documentos real. Las pruebas visuales automatizadas se han visto bloqueadas por MIUI; el propietario prefiere que no se insista con las que el dispositivo bloquee y que se le indiquen para posible comprobación manual. También se aplazó la validación exhaustiva de pictogramas.
@@ -136,7 +137,7 @@ Crear el proyecto Android y verificar su compilación y arranque antes de implem
 - La cobertura global mínima del 60 % de líneas (NFR-TEST-01) no se ha medido y no existe configuración de informe de cobertura en el proyecto; se desconoce si se alcanza. Es necesario configurar una medición global que incluya las pruebas locales e instrumentadas y ampliar pruebas si procede.
 - El diseño adaptable (NFR-UX-04) no está demostrado: las pruebas visuales quedaron bloqueadas en MIUI. En particular, el listado de elementos dispone los controles superiores en una columna fija y solo desplaza la lista, lo que supone un riesgo de contenido inaccesible en pantallas bajas o con texto ampliado. Deben probarse tamaños y escalas reales y corregir los fallos observados.
 - Siguen sin comprobación visual/manual: selector y proveedor reales de importación/exportación, navegación y diálogos, arrastre y desplazamiento de ordenación, accesibilidad, filtros y legibilidad/distinción de colores en ambos temas. Tampoco consta una prueba integral en modo avión ni una restauración de exportación en una instalación vacía separada. Las pruebas de repositorio y la restauración en la misma base no sustituyen esas comprobaciones.
-- La distribución release y la configuración del pipeline continúan como tareas posteriores; el alcance del pipeline está pendiente en el contrato. No se modificó el diseño ni se inició el rediseño visual durante esta revisión.
+- En aquella revisión quedaba pendiente preparar la distribución de la versión de lanzamiento. No se modificó el diseño ni se inició el rediseño visual durante esta revisión.
 
 ## Fecha de importación y medición de cobertura
 
@@ -277,3 +278,53 @@ Crear el proyecto Android y verificar su compilación y arranque antes de implem
 
 - Por solicitud del propietario, «Eliminar elemento» queda fijo abajo a la izquierda; el contenido del detalle se desplaza de forma independiente. La confirmación y las condiciones de habilitación se mantienen.
 - Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` y `:app:testDebugUnitTest`. El APK se actualizó sobre la instalación existente en el teléfono conectado. Queda pendiente la comprobación visual, especialmente con muchos grupos; no se ejecutaron pruebas instrumentadas por las limitaciones y el riesgo para los datos documentados anteriormente.
+
+## Revisión del contrato de Pinax 1.0.0
+
+Se revisaron los 58 requisitos funcionales, los 15 no funcionales y los 66 criterios de aceptación contra la revisión `792199a`, junto con las reglas de negocio, las pantallas, el esquema, la arquitectura y el formato de intercambio. Las pruebas bloqueadas por MIUI se excluyeron del recuento. La revisión identifica los siguientes incumplimientos y límites sin cambiar el comportamiento de la aplicación.
+
+### Casos reproducidos con las clases compiladas de la aplicación
+
+- **Importación de JSON mal formado (FR-IO-05, AC-IO-05).** En el ejemplo del apartado 06.5, cambiar el nombre de la colección por `"L\'arte"` introduce un escape inválido. `BackupJsonDecoder.decode` lo acepta y devuelve `L'arte`. El apóstrofo sin barra es válido. De 21 variantes inválidas ensayadas, el lector rechazó las otras 20, incluidas las referencias cruzadas entre colecciones, las claves duplicadas y la hora `24:00`. Se probó el lector sin escribir datos.
+- **Búsqueda parcial (FR-FIL-02).** Con `Ano` y `Año`, buscar `n` o `an` devuelve ambos elementos. Solo debería devolver `Ano`. También ocurre con la ñ escrita como n y virgulilla combinante. `NameRules.normalize` deja la ñ descompuesta y `ItemFilters.apply` encuentra la n mediante `contains`. La comparación de nombres completos sí distingue ambas letras.
+- **Exclusión de emojis (apartado 01.5).** `NameRules.validate` y el lector de copias aceptan el modificador de tono U+1F3FB. El propietario había aplazado la detección exhaustiva. La regla común sigue vigente para las cuatro entidades.
+
+### Hallazgos por revisión del código
+
+- **Error del editor de grupos (FR-ITEM-01, FR-FIL-03 y apartado 03.4).** Al intentar guardar un grupo sin etiquetas, `TagTypesViewModel.save` establece `error = true`. Cancelar y volver al listado conserva ese valor. `CollectionEntryScreen` oculta los elementos, muestra un error de carga y deshabilita los filtros y la configuración de ordenación. Abrir de nuevo la colección reinicia el estado. Esta secuencia se deduce del código de navegación y del estado compartido.
+- **Integridad de la importación (AC-ITEM-07, apartados 04.3 y 05.5).** `BackupJsonDecoder` comprueba la pertenencia a la colección, el mínimo de etiquetas y la unicidad antes de la escritura. `PinaxRepository.importBackup` confía en la lista recibida y usa un mapa global de etiquetas sin verificar esas invariantes dentro de la transacción. La ruta de archivo sí rechazó la referencia cruzada ensayada. Las altas y los cambios de asignación ordinarios sí comprueban la colección en la transacción. Véase la [corrección posterior de AC-ITEM-07](#corrección-de-ac-item-07).
+- **Ciclo de vida (apartado 05.2).** `MainActivity` crea los cinco ViewModels con `ViewModelProvider(this, …)`. En particular, el de la colección vive durante toda la actividad y se reinicia manualmente al abrir otra colección. El contrato prevé vincular los ViewModels de pantalla a su entrada de Navigation 3.
+
+### Alcance de las comprobaciones
+
+Los rangos incluyen ambos extremos. La tabla resume la evidencia de implementación por bloque, con las salvedades anteriores. La inspección de la interfaz no acredita su funcionamiento en todos los móviles.
+
+| Requisitos y criterios | Evidencia y límites |
+|---|---|
+| FR-NAM-01 a 02, AC-NAM-01 a 03 | Validación común, recorte exterior, límite de 50, espacios internos, acentos y ámbitos de unicidad. |
+| FR-NAV-01, AC-NAV-01, FR-COL-01 a 06, AC-COL-01 a 05 | Navegación y acción de volver, lista por ID, diálogos, modo de edición, confirmación y borrado en cascada. |
+| FR-TYP-01 a 06, AC-TYP-01 a 05, FR-TAG-01 a 06, AC-TAG-01 a 06 | Formulario integrado, modo de edición, borrador hasta guardar, identidad de etiquetas, mínimo de una por grupo y paleta cerrada. |
+| FR-ITEM-01 a 06, AC-ITEM-01 a 08 | Nombre inmutable, etiquetas por prioridad, selección opcional por grupo, cambio inmediato y eliminación confirmada. |
+| FR-FIL-01 a 09, AC-FIL-01 a 11 | Búsqueda, combinación AND, «Todas», «Sin etiqueta», aplicación y cancelación del panel, limpieza y conservación al volver del detalle. |
+| FR-SORT-01 a 10, AC-SORT-01 a 12 | Arrastre implementado, prioridades guardadas, elementos sin etiqueta al final de cada grupo, desempate por ID y lectura por posición. El gesto y el desplazamiento automático requieren revisión visual. |
+| FR-SET-01 a 04, AC-SET-01 a 04, NFR-UX-01 a 03 | Textos en español, menú, tema oscuro inicial y DataStore. Los ocho pares RGB coinciden con P-04. Queda por comprobar su distinción visual en ambos temas. |
+| FR-IO-01 a 08, AC-IO-01 a 09 | Selector Android, JSON v1, confirmación, sustitución atómica, equivalencia de IDs, prioridades compactadas y reconstrucción de posiciones. El tema queda fuera. Consta comprobación manual del intercambio, sin constancia de restauración en otra instalación vacía. |
+| NFR-PLAT-01, NFR-OFF-01 a 02, AC-OFF-01, NFR-DATA-01 a 02 | Android, sin cuentas, permisos de Internet ni acceso general al almacenamiento. Room local y reglas de exclusión de copias y transferencias automáticas. Falta evidencia del flujo completo en modo avión. |
+| NFR-TECH-01 a 04, NFR-SCALE-01 | Kotlin, Compose, MVVM, repositorio, inyección manual y versiones acordadas. Se probaron los filtros y el intercambio JSON con el volumen orientativo. No se midió el rendimiento en móvil. |
+| NFR-UX-04, AC-UX-04 | Sin verificación visual en varias dimensiones. En la lista de elementos y el editor de grupos solo se desplaza parte del contenido. Una pantalla baja, un título largo o el teclado pueden reducir el área útil. |
+| NFR-TEST-01 | El último XML combinado de JaCoCo registra 634 de 1205 líneas (52,61 %), por debajo del 60 %. Es una medición anterior. El propietario aplazó ampliar la cobertura y no hay una medición combinada de esta versión. |
+
+### Verificación local de esta revisión
+
+- Con JDK 17 y Gradle sin conexión finalizaron correctamente `:app:assembleDebug`, `:app:lintDebug` (0 errores y 9 advertencias), `:app:testDebugUnitTest` (13 de 13) y `:app:assembleDebugAndroidTest`. Se compiló el APK de pruebas sin acceder al teléfono. Las 30 pruebas de datos superadas en Android 13 corresponden a una ejecución anterior.
+- Se contrastó la versión 1 del esquema exportado por Room 3 con el SQL generado por KSP. En SQLite en memoria se verificaron las claves compuestas, las cascadas, la reversión de cambios, la consulta por posición y la no reutilización de IDs en las cuatro tablas con `AUTOINCREMENT`.
+- En la JVM se probaron filtros combinados y la ida y vuelta por JSON con 5 colecciones, 20 grupos, 60 etiquetas, 200 elementos y 600 asignaciones. Estas comprobaciones adicionales se ejecutaron fuera de la suite de Gradle.
+- `apksigner` verificó la firma del APK de distribución y `aapt2` confirmó `com.albertomrmekko.pinax`, versión `1.0.0`, código 1, SDK mínimo 26 y objetivo 37. La custodia de la clave y la compatibilidad de futuras actualizaciones quedan fuera de esta comprobación.
+
+## Corrección de AC-ITEM-07
+
+- La importación y la creación de elementos comparten `resolveItemTags`. Dentro de la transacción de escritura, `tagsInCollection` relaciona cada etiqueta con su grupo y limita el resultado a la colección del elemento. La importación consulta una vez por colección después de generar los nuevos IDs. Cada asignación se resuelve con los IDs de destino y el grupo real de la etiqueta.
+- Si una etiqueta no pertenece a la colección o se repite un grupo, la operación falla antes de guardar esas asociaciones y Room revierte la transacción completa. Se mantienen la validación previa del JSON, las comprobaciones de edición y las claves compuestas del esquema actual.
+- Se añadieron tres pruebas locales y dos instrumentadas. Las instrumentadas envían datos directamente al repositorio para comprobar que una referencia cruzada conserva los datos anteriores y que dos etiquetas del mismo grupo dejan intacta una base inicialmente vacía.
+- En una comprobación local adicional se ejecutaron la consulta del DAO y la función Kotlin compilada sobre el esquema de Room en SQLite en memoria. Se rechazaron los dos casos inválidos y una reversión manual restauró los datos originales.
+- Con JDK 17 pasaron `:app:assembleDebug`, `:app:lintDebug` (0 errores y 9 advertencias), `:app:testDebugUnitTest` (16 de 16) y `:app:assembleDebugAndroidTest`. Las pruebas instrumentadas compilaron. Queda sin ejecutar la comprobación de la reversión automática en Android por el bloqueo de instalación ya documentado.

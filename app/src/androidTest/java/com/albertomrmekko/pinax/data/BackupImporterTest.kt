@@ -62,6 +62,35 @@ class BackupImporterTest {
         assertTrue(repository.assignments(collection.id).all { assignment -> repository.tags(assignment.tagTypeId).any { it.id == assignment.tagId } })
     }
 
+    @Test fun crossCollectionAssignmentRollsBackTheEntireReplacement() = runBlocking {
+        val original = repository.createCollection("Anterior")
+        val group = repository.createType(original, "Estado", listOf(NewTag("Leído", "GREEN")))
+        val tag = repository.tags(group).single()
+        val item = repository.createItem(original, "Libro", listOf(tag.id))
+
+        // Bypass the JSON reader to exercise the repository after valid rows have been inserted.
+        val movies = BackupJsonDecoder.decode(fixture).single()
+        val books = ImportCollection(
+            id = 31, name = "Libros", types = emptyList(),
+            items = listOf(ImportItem(100, "Otro libro", listOf(10L))),
+        )
+        val failure = runCatching { repository.importBackup(listOf(movies, books), replace = true) }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        assertEquals(listOf(CollectionEntity(original, "Anterior")), repository.collections())
+        assertEquals(listOf(tag), repository.tags(group))
+        assertEquals(listOf(ItemEntity(item, original, "Libro", 1)), repository.items(original))
+        assertEquals(listOf(ItemTagEntity(item, group, tag.id)), repository.assignments(original))
+    }
+
+    @Test fun importingTwoTagsFromOneGroupRejectsTheWholeBackup() = runBlocking {
+        val movies = BackupJsonDecoder.decode(fixture).single()
+        val invalid = movies.copy(items = listOf(ImportItem(40, "Primera", listOf(80L, 70L))))
+        val failure = runCatching { repository.importBackup(listOf(invalid), replace = false) }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(repository.collections().isEmpty())
+    }
+
     @Test fun cancellationInvalidInputAndRollbackKeepExistingData() = runBlocking {
         val old = repository.createCollection("Anterior")
         file.writeText(fixture, Charsets.UTF_8)

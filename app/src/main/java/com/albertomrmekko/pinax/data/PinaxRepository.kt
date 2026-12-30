@@ -44,7 +44,7 @@ internal class PinaxRepository(private val database: PinaxDatabase) : Collection
         existing.forEach { dao.deleteCollection(it.id) }
         val collectionIds = mutableMapOf<Long, Long>()
         val typeIds = mutableMapOf<Long, Long>()
-        val tagIds = mutableMapOf<Long, Pair<Long, Long>>()
+        val tagIds = mutableMapOf<Long, Long>()
         collections.sortedBy { it.id }.forEach { collection ->
             collectionIds[collection.id] = dao.insertCollection(CollectionEntity(name = collection.name))
         }
@@ -58,14 +58,17 @@ internal class PinaxRepository(private val database: PinaxDatabase) : Collection
             val newType = typeIds.getValue(type.id)
             val priority = type.tags.sortedBy { it.priority }.indexOf(tag).toLong() + 1
             val newTag = dao.insertTag(TagEntity(tagTypeId = newType, name = tag.name, color = tag.color, priorityOrder = priority))
-            tagIds[tag.id] = newType to newTag
+            tagIds[tag.id] = newTag
+        }
+        val tagsByCollection = collectionIds.values.associateWith { collectionId ->
+            dao.tagsInCollection(collectionId).associateBy { it.id }
         }
         collections.flatMap { c -> c.items.map { c to it } }.sortedBy { it.second.id }.forEach { (collection, item) ->
-            val itemId = dao.insertItem(ItemEntity(collectionId = collectionIds.getValue(collection.id), name = item.name, position = 0))
-            item.tagIds.forEach { oldTag ->
-                val (typeId, tagId) = tagIds.getValue(oldTag)
-                dao.upsertAssignment(ItemTagEntity(itemId, typeId, tagId))
-            }
+            val collectionId = collectionIds.getValue(collection.id)
+            val newTagIds = item.tagIds.map { requireNotNull(tagIds[it]) }
+            val selected = resolveItemTags(newTagIds, tagsByCollection.getValue(collectionId))
+            val itemId = dao.insertItem(ItemEntity(collectionId = collectionId, name = item.name, position = 0))
+            selected.forEach { dao.upsertAssignment(ItemTagEntity(itemId, it.tagTypeId, it.id)) }
         }
         collectionIds.values.forEach { reorderItems(it) }
         true
@@ -131,9 +134,7 @@ internal class PinaxRepository(private val database: PinaxDatabase) : Collection
         requireNotNull(dao.collection(collectionId))
         val valid = validName(name)
         unique(valid, dao.items(collectionId).map { it.name })
-        val selected = tagIds.map { requireNotNull(dao.tag(it)) }
-        require(selected.map { it.tagTypeId }.distinct().size == selected.size)
-        selected.forEach { require(requireNotNull(dao.type(it.tagTypeId)).collectionId == collectionId) }
+        val selected = resolveItemTags(tagIds, dao.tagsInCollection(collectionId).associateBy { it.id })
         val id = dao.insertItem(ItemEntity(collectionId = collectionId, name = valid, position = (dao.items(collectionId).maxOfOrNull { it.position } ?: 0) + 1))
         selected.forEach { dao.upsertAssignment(ItemTagEntity(id, it.tagTypeId, it.id)) }
         reorderItems(collectionId)
@@ -216,4 +217,12 @@ internal class PinaxRepository(private val database: PinaxDatabase) : Collection
     private fun validName(name: String): String {
         return NameRules.validate(name)
     }
+}
+
+internal fun resolveItemTags(tagIds: List<Long>, tagsInCollection: Map<Long, TagEntity>): List<TagEntity> {
+    val selected = tagIds.map { id ->
+        requireNotNull(tagsInCollection[id]) { "Tag does not belong to the item's collection" }
+    }
+    require(selected.distinctBy { it.tagTypeId }.size == selected.size) { "Multiple tags from the same group" }
+    return selected
 }

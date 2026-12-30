@@ -1702,7 +1702,6 @@ Este documento evita que el agente implementador invente detalles. Los requisito
 |---|---|---|---|
 | P-04 | Paleta de colores | Valores actuales elegidos por el propietario; revisables posteriormente. Ver tabla siguiente. | UI, almacenamiento, JSON. |
 | P-11 | Mensajes exactos | El propietario delega la redacción de los mensajes visibles en español; serán revisables. Los logs técnicos de depuración se escribirán en inglés. | UX/copy y depuración. |
-| T-17 | Creación de pipeline CI/CD | Pendiente de definir. No se ha decidido todavía la herramienta, el alcance ni las comprobaciones y automatizaciones que incluirá. | Automatización del build, pruebas y controles de calidad del proyecto. |
 
 ## B. Decisiones técnicas pendientes
 
