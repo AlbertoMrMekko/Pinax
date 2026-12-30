@@ -232,7 +232,7 @@ private fun ItemTagSelector(row: TypeRow, selected: Long?, isDark: Boolean, enab
 @Composable
 private fun ItemErrorText(error: ItemError) {
     val message = when (error) {
-        ItemError.INVALID_NAME -> "Introduce un nombre válido de hasta 50 caracteres, sin emojis."
+        ItemError.INVALID_NAME -> "Nombre no válido."
         ItemError.DUPLICATE_NAME -> "Ya existe un elemento con ese nombre en esta colección."
         ItemError.OPERATION_FAILED -> "No se ha podido completar la operación. Inténtalo de nuevo."
     }

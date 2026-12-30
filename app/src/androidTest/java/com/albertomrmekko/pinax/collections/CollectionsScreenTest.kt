@@ -72,7 +72,7 @@ class CollectionsScreenTest {
         compose.onNodeWithText("Todavía no hay colecciones.").assertIsDisplayed()
         compose.onNodeWithText("Crear colección").performClick()
         compose.onNodeWithText("Guardar").performClick()
-        compose.onNodeWithText("Introduce un nombre válido de hasta 50 caracteres, sin emojis.").assertIsDisplayed()
+        compose.onNodeWithText("Nombre no válido.").assertIsDisplayed()
         compose.onNodeWithText("Nombre").performTextInput("Árbol")
         compose.onNodeWithText("Guardar").performClick()
         waitForText("Árbol")
