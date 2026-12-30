@@ -182,17 +182,21 @@ private fun ItemCreateScreen(state: TagTypesState, viewModel: TagTypesViewModel,
 private fun ItemDetailScreen(state: TagTypesState, itemId: Long, isDark: Boolean, onBack: () -> Unit, onSelect: (Long, Long?) -> Unit, onDelete: () -> Unit) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     val item = state.items.firstOrNull { it.id == itemId }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BackButton(onClick = onBack, enabled = !state.busy)
-        if (state.loading) CircularProgressIndicator()
-        else if (item == null) Text("No se ha encontrado el elemento.")
-        else {
-            Text(item.name, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineMedium)
-            state.rows.forEach { row ->
-                val selected = state.assignments.firstOrNull { it.itemId == itemId && it.tagTypeId == row.type.id }?.tagId
-                ItemTagSelector(row, selected, isDark, !state.busy) { onSelect(row.type.id, it) }
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BackButton(onClick = onBack, enabled = !state.busy)
+            if (state.loading) CircularProgressIndicator()
+            else if (item == null) Text("No se ha encontrado el elemento.")
+            else {
+                Text(item.name, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineMedium)
+                state.rows.forEach { row ->
+                    val selected = state.assignments.firstOrNull { it.itemId == itemId && it.tagTypeId == row.type.id }?.tagId
+                    ItemTagSelector(row, selected, isDark, !state.busy) { onSelect(row.type.id, it) }
+                }
+                if (!confirming) state.itemError?.let { ItemErrorText(it) }
             }
-            if (!confirming) state.itemError?.let { ItemErrorText(it) }
+        }
+        if (!state.loading && item != null) {
             Button(onClick = { confirming = true }, enabled = !state.busy) { Text("Eliminar elemento") }
         }
     }

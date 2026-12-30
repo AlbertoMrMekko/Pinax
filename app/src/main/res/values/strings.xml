@@ -14,7 +14,7 @@
     <string name="cancel">Cancelar</string>
     <string name="back">Volver</string>
     <string name="retry">Reintentar</string>
-    <string name="invalid_collection_name">Introduce un nombre válido de hasta 50 caracteres, sin emojis.</string>
+    <string name="invalid_collection_name">Nombre no válido.</string>
     <string name="duplicate_collection_name">Ya existe una colección con ese nombre.</string>
     <string name="operation_failed">No se ha podido completar la operación. Inténtalo de nuevo.</string>
     <string name="delete_collection_title">Eliminar colección</string>
